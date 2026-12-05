@@ -86,5 +86,38 @@
         "link_edital": "https://pncp.gov.br/app/editais/43728245000142/2026/322",
         "data_fim": "2026-12-09T08:59:00-03:00",
         "data_captura": "2026-12-04T03:50:24.572129-03:00"
+    },
+    {
+        "id": "46638714000120_2026_441",
+        "categoria": "1. Laudos, Programas & Gestão SST",
+        "orgao": "MUNICIPIO DE TREMEMBE",
+        "valor": 79807.8,
+        "objeto": "Registro de Preços para futura e eventual contratação de empresa especializada na prestação de serviços para realização de exames médicos ocupacionais periódicos, incluindo exames clínicos, laboratoriais e complementares, em conformidade com o Programa de Controle Médico de Saúde Ocupacional (PCMSO) e com a Norma Regulamentadora nº 7 (NR-7) do Ministério do Trabalho e Emprego, nas condições estabelecidas neste Termo de Referência.",
+        "cidade": "TREMEMBE",
+        "link_edital": "https://pncp.gov.br/app/editais/46638714000120/2026/441",
+        "data_fim": "2026-12-16T09:00:00-03:00",
+        "data_captura": "2026-12-04T22:22:58.223804-03:00"
+    },
+    {
+        "id": "06302492000156_2026_76",
+        "categoria": "3. AVCB / CLCB & Projetos de Incêndio",
+        "orgao": "TRIBUNAL REGIONAL ELEITORAL DE SAO PAULO",
+        "valor": 47642.78,
+        "objeto": "Contratação de empresa especializada para prestação de serviços de engenharia e assessoria técnica visando a renovação/obtenção do Auto de Vistoria do Corpo de Bombeiros (AVCB) e do Certificado de Licenciamento do Corpo de Bombeiros (CLCB) para prédios e cartórios do Tribunal Regional Eleitoral do Estado de São Paulo (TRE-SP), compreendendo desde a elaboração dos laudos até a aprovação pelos órgãos competentes.",
+        "cidade": "SAO PAULO",
+        "link_edital": "https://pncp.gov.br/app/editais/06302492000156/2026/76",
+        "data_fim": "2026-12-18T13:00:00-03:00",
+        "data_captura": "2026-12-04T22:28:20.176864-03:00"
+    },
+    {
+        "id": "45693777000702_2026_197",
+        "categoria": "4. PMOC & Engenharia Mecânica (Laudos / NR-12 / Ancoragem)",
+        "orgao": "URBANIZADORA MUNICIPAL SA URBAM",
+        "valor": 132792.0,
+        "objeto": "Fornecimento e instalação de sistema de ancoragem (linha de vida) em estrutura de telhado metálico",
+        "cidade": "SAO JOSE DOS CAMPOS",
+        "link_edital": "https://pncp.gov.br/app/editais/45693777000702/2026/197",
+        "data_fim": "2026-12-29T09:00:00-03:00",
+        "data_captura": "2026-12-04T23:18:42.874469-03:00"
     }
 ]
