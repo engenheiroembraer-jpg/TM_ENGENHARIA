@@ -1,1239 +1,392 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TM Engenharia - Cockpit de Disputa & Gestão de Licitações</title>
-  
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: { navy: '#1e293b', dark: '#0f172a', blue: '#1b365d', accent: '#f97316', teal: '#10b981', card: '#182234' }
-          }
-        }
-      }
-    }
-  </script>
-  
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
-  <style>
-    body { font-family: 'Inter', sans-serif; background-color: #0b1120; color: #f1f5f9; -webkit-tap-highlight-color: transparent; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0f172a; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
-    .glass-card { background: rgba(24, 34, 52, 0.75); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); }
-    .pulse-glow { box-shadow: 0 0 15px rgba(16, 185, 129, 0.3); }
-    .pulse-red { box-shadow: 0 0 15px rgba(239, 68, 68, 0.4); }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  </style>
-
-  <!-- ÍCONES E CONFIGURAÇÕES PWA TM ENGENHARIA -->
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/jpeg" href="logo.jpg">
-  <link rel="apple-touch-icon" href="logo.jpg">
-  <meta name="theme-color" content="#0f172a">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="TM Engenharia">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TM Engenharia — Cockpit de Licitações</title>
+<meta name="description" content="Acompanhamento de licitações e preparação de proposta e precificação da TM Engenharia.">
+<meta name="theme-color" content="#0a1f3c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="logo.jpg">
+<link rel="apple-touch-icon" href="logo.jpg">
+<style>
+:root{--navy:#0a1f3c;--navy2:#12315e;--orange:#f97316;--orange2:#ea580c;--bg:#eef2f7;--card:#fff;--ink:#16233a;--muted:#64748b;--line:#e2e8f0;--green:#15803d;--greenbg:#dcfce7;--amber:#b45309;--amberbg:#fef3c7;--red:#b91c1c;--redbg:#fee2e2;--graybg:#e2e8f0;--radius:18px;--shadow:0 10px 30px rgba(10,31,60,.10)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;padding-bottom:env(safe-area-inset-bottom)}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid rgba(249,115,22,.55);outline-offset:2px}
+.header{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 70%,#1d4e89 100%);color:#fff;padding:calc(20px + env(safe-area-inset-top)) 16px 22px;border-bottom:4px solid var(--orange)}
+.header-in{max-width:1180px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:14px}
+.brand img{width:58px;height:58px;object-fit:contain;background:#fff;border-radius:14px;padding:5px;flex:0 0 auto;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.brand h1{font-size:1.45rem;line-height:1.15;letter-spacing:-.02em}
+.brand h1 span{color:var(--orange)}
+.brand p{color:#cbd5e1;font-size:.86rem;margin-top:2px}
+.note{margin-top:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:10px 12px;font-size:.83rem;color:#e2e8f0}
+.note strong{color:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px}
+.stat small{display:block;color:#bfdbfe;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.stat b{display:block;font-size:1.28rem;line-height:1.25;margin-top:2px;overflow-wrap:anywhere}
+.stat span{color:#cbd5e1;font-size:.76rem}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 34px}
+.toolbar{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:8px}
+.toolbar input,.toolbar select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:0 14px;font:inherit;color:var(--ink);box-shadow:0 2px 8px rgba(10,31,60,.04)}
+.resultado{color:var(--muted);font-size:.85rem;margin:8px 2px 14px}
+.grid{display:grid;grid-template-columns:1fr;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;display:flex;flex-direction:column;gap:12px}
+.card-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;font-size:.74rem;font-weight:700}
+.chip-cidade{background:#e0eaff;color:var(--navy2)}
+.chip-cat{background:#fff7ed;color:var(--orange2);border:1px solid #fed7aa}
+.status-aberto{background:var(--greenbg);color:var(--green)}
+.status-perto{background:var(--amberbg);color:var(--amber)}
+.status-urgente{background:var(--redbg);color:var(--red)}
+.status-encerrado,.status-sem{background:var(--graybg);color:#475569}
+.orgao{font-size:.76rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.objeto{font-size:1.02rem;font-weight:650;line-height:1.45;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:12px}
+.meta small{display:block;color:var(--muted);font-size:.68rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.valor{font-size:1.32rem;font-weight:850;color:var(--navy);letter-spacing:-.02em;overflow-wrap:anywhere}
+.valor em{font-style:normal;color:var(--orange2)}
+.prazo{font-weight:750}
+.prazo span{display:block;color:var(--muted);font-size:.8rem;font-weight:600}
+.idpncp{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.72rem;color:#94a3b8;overflow-wrap:anywhere}
+.acoes{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:50px;border-radius:12px;border:1px solid transparent;padding:10px 10px;font-size:.88rem;font-weight:750;text-align:center;text-decoration:none;transition:transform .12s ease,background .12s ease}
+.btn:active{transform:scale(.98)}
+.btn-proposta{background:var(--navy);color:#fff}
+.btn-proposta:hover{background:var(--navy2)}
+.btn-preco{background:var(--orange);color:#fff}
+.btn-preco:hover{background:var(--orange2)}
+.btn-outline{background:#fff;border-color:#cbd5e1;color:var(--navy)}
+.btn-outline:hover{border-color:var(--navy);background:#f8fafc}
+.btn[disabled]{opacity:.6;cursor:wait}
+.estado{background:#fff;border:1px dashed #cbd5e1;border-radius:var(--radius);padding:34px 20px;text-align:center;color:var(--muted)}
+.estado h2{color:var(--ink);font-size:1.1rem;margin-bottom:6px}
+.estado .btn{margin-top:14px;padding:10px 18px}
+.skeleton{height:280px;border-radius:var(--radius);background:linear-gradient(100deg,#e2e8f0 40%,#f1f5f9 50%,#e2e8f0 60%);background-size:200% 100%;animation:brilho 1.4s infinite}
+@keyframes brilho{to{background-position:-200% 0}}
+.footer{max-width:1180px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:.8rem;text-align:center}
+.overlay{position:fixed;inset:0;background:rgba(10,31,60,.62);backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center;z-index:50;padding:0}
+.modal{background:#fff;width:100%;max-width:620px;max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.modal-head h2{font-size:1.2rem;line-height:1.25;color:var(--navy)}
+.modal-head p{color:var(--muted);font-size:.84rem;margin-top:3px}
+.fechar{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#f8fafc;font-size:1.05rem;line-height:1}
+.resumo-linhas{display:grid;gap:7px;background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:13px;font-size:.9rem;margin-bottom:12px}
+.resumo-linhas b{color:var(--navy)}
+.modal textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:#fbfdff;padding:11px;font:inherit;font-size:.86rem;line-height:1.45;resize:vertical}
+.modal-acoes{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.modal-acoes .btn{min-height:52px}
+.btn-gerar{background:var(--green);color:#fff}
+.btn-modelo{background:#4f46e5;color:#fff}
+.feedback{min-height:1.4em;font-size:.85rem;color:var(--green);font-weight:650;margin-top:9px}
+.doc{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:13px;padding:12px;margin-bottom:9px}
+.doc b{display:block;font-size:.92rem;line-height:1.35;overflow-wrap:anywhere}
+.doc span{color:var(--muted);font-size:.78rem}
+.doc a{flex:0 0 auto;background:var(--navy);color:#fff;text-decoration:none;font-weight:750;font-size:.82rem;border-radius:10px;padding:9px 12px}
+@media(min-width:640px){.toolbar{grid-template-columns:2fr 1fr 1fr}.overlay{align-items:center;padding:18px}.modal{border-radius:22px}.brand h1{font-size:1.8rem}.brand img{width:68px;height:68px}}
+@media(min-width:860px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1120px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:420px){.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:1/-1}.meta{grid-template-columns:1fr}.acoes{grid-template-columns:1fr 1fr}.btn{font-size:.82rem}}
+</style>
 </head>
-<body class="min-h-screen bg-[#0b1120] text-slate-100 flex flex-col pb-10 selection:bg-orange-500 selection:text-white">
-
-  <!-- TOP HEADER NAVBAR -->
-  <header class="sticky top-0 z-40 bg-[#0f172a]/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-3 shadow-lg">
-    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-      <div class="flex items-center gap-3.5 w-full sm:w-auto">
-        <div class="relative group cursor-pointer">
-          <div class="w-12 h-12 rounded-xl bg-slate-100 p-1 shadow-md border border-slate-300 flex items-center justify-center overflow-hidden transition transform group-hover:scale-105">
-            <svg viewBox="0 0 512 512" class="w-full h-full">
-              <rect width="512" height="512" fill="#f1f5f9" rx="80"/>
-              <path d="M 60 190 L 220 190 M 140 190 L 140 420 M 140 260 L 250 190" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="8 8" fill="none"/>
-              <circle cx="410" cy="110" r="70" fill="none" stroke="#e2e8f0" stroke-width="4" stroke-dasharray="8 8"/>
-              <path d="M 120 440 C 120 340 210 340 210 440 Z" fill="none" stroke="#cbd5e1" stroke-width="4"/>
-              <rect x="240" y="380" width="220" height="80" fill="none" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="6 6"/>
-              <g fill="#f97316">
-                <path d="M 256 120 C 205 120 185 155 180 178 L 332 178 C 327 155 307 120 256 120 Z"/>
-                <rect x="165" y="178" width="182" height="20" rx="10"/>
-                <rect x="245" y="102" width="22" height="60" rx="4"/>
-                <rect x="212" y="116" width="14" height="46" rx="3" transform="rotate(-15 212 116)"/>
-                <rect x="286" y="116" width="14" height="46" rx="3" transform="rotate(15 286 116)"/>
-              </g>
-              <g fill="#1b365d">
-                <path d="M 110 225 H 245 V 260 H 195 V 380 H 160 V 260 H 110 Z"/>
-                <path d="M 260 225 H 302 L 327 310 L 352 225 H 394 V 380 H 360 V 280 L 338 355 H 316 L 294 280 V 380 H 260 Z"/>
-              </g>
-            </svg>
-          </div>
-          <span class="absolute -top-1 -right-1 flex h-3 w-3">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-          </span>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">TM Engenharia</h1>
-            <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-full">VIP</span>
-          </div>
-          <p class="text-xs text-slate-400 flex items-center gap-1 font-medium">
-            <i class="fa-solid fa-gem text-amber-400/80 text-[10px]"></i> Gestão & Oportunidades Filé Mignon
-          </p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2.5 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-t-0 border-slate-800 pt-2 sm:pt-0 flex-wrap">
-        <button id="btn-toggle-cockpit" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-950/80 hover:bg-red-900 border border-red-500/50 text-red-400 text-xs font-bold transition shadow-md pulse-red">
-          <span class="relative flex h-2.5 w-2.5">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
-          </span>
-          <i class="fa-solid fa-gauge-high"></i>
-          <span>COCKPIT AO VIVO</span>
-        </button>
-
-        <button id="btn-toggle-chat" class="relative flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700/80 border border-amber-500/30 text-amber-400 text-xs font-semibold transition group shadow-md">
-          <i class="fa-solid fa-bell text-amber-400 group-hover:rotate-12 transition"></i>
-          <span class="hidden sm:inline">Pregoeiro / Chat</span>
-          <span id="chat-badge" class="px-1.5 py-0.2 bg-amber-500 text-slate-950 font-black text-[10px] rounded-full animate-bounce">2</span>
-        </button>
-
-        <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-950/60 border border-emerald-500/30 text-emerald-400 text-xs font-semibold pulse-glow">
-          <span class="relative flex h-2.5 w-2.5">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-          </span>
-          <span>Robô Ativo (47 Cidades)</span>
-        </div>
+<body>
+<header class="header">
+  <div class="header-in">
+    <div class="brand">
+      <img src="logo.jpg" alt="Logo TM Engenharia" onerror="this.style.display='none'">
+      <div>
+        <h1>TM <span>Engenharia</span></h1>
+        <p>Cockpit de Licitações — acompanhamento e preparação</p>
       </div>
     </div>
-  </header>
-
-  <!-- DRAWER COCKPIT DE DISPUTA AO VIVO COM PAINEL DE BACKUP -->
-  <aside id="drawer-cockpit" class="fixed top-0 right-0 z-50 h-full w-full max-w-xl bg-[#0f172a] border-l border-slate-800 shadow-2xl transition-transform duration-300 transform translate-x-full flex flex-col">
-    <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/90">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-red-500/20 border border-red-500/40 flex items-center justify-center text-red-400 font-bold">
-          <i class="fa-solid fa-crosshairs text-sm"></i>
-        </div>
-        <div>
-          <h3 class="text-sm font-bold text-white flex items-center gap-2">
-            Cockpit de Disputa em Tempo Real
-            <span id="cockpit-status-pill" class="px-2 py-0.2 text-[9px] bg-slate-700/60 text-slate-300 border border-slate-600/40 rounded-full font-extrabold">AGUARDANDO</span>
-          </h3>
-          <p class="text-[11px] text-slate-400">Monitor Multi-Disputa & Lances Automáticos</p>
-        </div>
-      </div>
-      <button id="btn-close-cockpit" title="Fechar painel" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-    </div>
-
-    <div class="p-4 bg-slate-900/80 border-b border-slate-800 space-y-3 overflow-y-auto">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-          <i class="fa-solid fa-building-columns text-orange-400"></i> PREGÃO EM MONITORAMENTO:
-        </span>
-        <span id="cockpit-badge-posicao" class="px-2.5 py-1 text-xs font-black uppercase rounded-lg bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1">
-          SEM DISPUTA ATIVA
-        </span>
-      </div>
-
-      <h4 id="cockpit-orgao-nome" class="text-xs font-extrabold text-white truncate bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex items-center justify-between">
-        <span>NENHUMA DISPUTA ATIVA</span>
-        <span class="text-[10px] text-slate-400 font-normal">AGUARDANDO SELEÇÃO</span>
-      </h4>
-
-      <div class="p-3 bg-slate-950/90 rounded-xl border border-orange-500/30 space-y-2">
-        <div class="flex items-center justify-between">
-          <label class="text-[11px] font-bold text-orange-400 uppercase tracking-wider flex items-center gap-1.5">
-            <i class="fa-solid fa-sliders"></i> Modo de Disputa Ativo:
-          </label>
-          <span id="cockpit-modo-ativo-tag" class="text-[9px] font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">SNIPER ATIVO</span>
-        </div>
-        
-        <select id="select-estrategia-aovivo" onchange="alterarEstrategiaAoVivo()" class="w-full bg-slate-900 border border-slate-700 text-slate-100 text-xs font-bold rounded-lg p-2 focus:outline-none focus:border-orange-500 cursor-pointer">
-          <option value="SNIPER">🎯 Modo Sniper (Aguardar segundos finais para cobrir)</option>
-          <option value="CONTINUO">⚡ Modo Contínuo (Cobrir instantaneamente a cada lance)</option>
-          <option value="CONSERVADOR">🛡️ Modo Conservador (Manter margem mínima de lucro)</option>
-        </select>
-      </div>
-
-      <div class="p-3 bg-slate-950/80 rounded-xl border border-slate-800 grid grid-cols-2 gap-3 text-xs">
-        <div>
-          <span class="text-[10px] text-slate-500 block uppercase font-bold">Seu Último Lance</span>
-          <strong id="cockpit-seu-lance" class="text-base font-extrabold text-emerald-400">R$ 0,00</strong>
-        </div>
-        <div>
-          <span class="text-[10px] text-slate-500 block uppercase font-bold">Menor Lance da Sala</span>
-          <strong id="cockpit-menor-lance" class="text-base font-extrabold text-white">R$ 0,00</strong>
-        </div>
-        <div>
-          <span class="text-[10px] text-slate-500 block uppercase font-bold">Stop-Loss (P26)</span>
-          <strong id="cockpit-stop-loss" class="text-xs font-bold text-amber-400">R$ 0,00</strong>
-        </div>
-        <div>
-          <span class="text-[10px] text-slate-500 block uppercase font-bold">Cronômetro / Fase</span>
-          <strong id="cockpit-cronometro" class="text-xs font-bold text-red-400 flex items-center gap-1">
-            <i class="fa-solid fa-stopwatch"></i> --:-- (<span id="txt-fase-estrategia">Sniper</span>)
-          </strong>
-        </div>
-      </div>
-
-      <!-- PAINEL DE BACKUP E RETALIAÇÃO MANUAL DE EMERGÊNCIA -->
-      <div class="p-3 bg-rose-950/30 border border-rose-500/40 rounded-xl space-y-2">
-        <span class="text-[10px] font-extrabold text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
-          <i class="fa-solid fa-triangle-exclamation"></i> PLANO B: CONTROLE MANUAL & LANCE FORÇADO
-        </span>
-        
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="dispararLanceManualExpress(-10.00)" class="py-2 px-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-black text-xs transition flex items-center justify-center gap-1 shadow-md">
-            <i class="fa-solid fa-bolt"></i> Cobrir -R$ 10,00
-          </button>
-          <button onclick="dispararLanceManualExpress(-50.00)" class="py-2 px-2 rounded-lg bg-rose-700 hover:bg-rose-600 text-white font-black text-xs transition flex items-center justify-center gap-1 shadow-md">
-            <i class="fa-solid fa-bolt"></i> Cobrir -R$ 50,00
-          </button>
-        </div>
-
-        <a id="btn-link-portal-backup" href="https://compras.gov.br" target="_blank" rel="noopener noreferrer" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-bold text-xs transition flex items-center justify-center gap-2">
-          <i class="fa-solid fa-arrow-up-right-from-square text-amber-400"></i>
-          <span>Abrir Sala Oficial no Portal Compras.gov.br</span>
-        </a>
-      </div>
-
-      <!-- CONTROLES DE PAUSA E DESISTÊNCIA DO OPERADOR -->
-      <div class="flex items-center gap-2 pt-1">
-        <button id="btn-pausar-robo" onclick="togglePausaRobo()" class="flex-1 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/40 text-xs font-bold transition flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-pause"></i> <span>Pausar Robô (Assumir Manual)</span>
-        </button>
-        <button onclick="ajustarStopLossAoVivo()" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-pen-to-square"></i> <span>Alterar Stop-Loss</span>
-        </button>
-      </div>
-
-      <button id="btn-desistir-disputa" onclick="desistirDisputaAtual()" class="w-full py-2 rounded-xl bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-500/40 text-xs font-bold transition flex items-center justify-center gap-1.5">
-        <i class="fa-solid fa-flag"></i> <span>Desistir desta Disputa</span>
-      </button>
-    </div>
-
-    <div class="p-4 flex-1 overflow-y-auto space-y-2.5" id="cockpit-feed-lances">
-      <div class="text-[11px] text-slate-500 font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
-        <i class="fa-solid fa-list-check text-slate-400"></i> Feed de Retaliação & Automação de Termos
-      </div>
-
-      <div class="p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 text-xs space-y-1">
-        <div class="flex items-center justify-between text-[10px] text-slate-400">
-          <span class="font-bold text-slate-300">ℹ️ PAINEL PRONTO</span>
-          <span>--:--:--</span>
-        </div>
-        <p class="text-slate-400 font-mono text-[11px]">Selecione um edital e ative o monitoramento apenas quando for disputar.</p>
-      </div>
-    </div>
-  </aside>
-
-  <!-- DRAWER CHAT PREGOEIRO -->
-  <aside id="drawer-chat" class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-[#0f172a] border-l border-slate-800 shadow-2xl transition-transform duration-300 transform translate-x-full flex flex-col">
-    <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/80">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 font-bold">
-          <i class="fa-solid fa-comments text-sm"></i>
-        </div>
-        <div>
-          <h3 class="text-sm font-bold text-white flex items-center gap-2">Monitor do Pregoeiro <span class="px-2 py-0.2 text-[9px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-full font-bold">AO VIVO</span></h3>
-          <p class="text-[11px] text-slate-400">Alertas urgentes do chat dos portais</p>
-        </div>
-      </div>
-      <button id="btn-close-chat" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-    </div>
-
-    <div class="p-4 flex-1 overflow-y-auto space-y-3.5" id="chat-messages-container">
-      <div id="card-pregoeiro-1" class="p-3.5 rounded-xl bg-amber-950/30 border border-amber-500/40 relative group transition-all duration-200">
-        <button onclick="document.getElementById('card-pregoeiro-1').remove()" title="Remover alerta" class="absolute top-2 right-2 w-6 h-6 rounded-full bg-slate-800/80 hover:bg-rose-600 text-slate-400 hover:text-white flex items-center justify-center text-xs font-bold transition shadow-sm">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-        <div class="flex items-center justify-between mb-1.5 pr-6">
-          <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 bg-amber-500/20 text-amber-300 rounded border border-amber-500/30">CONVOCAÇÃO PROPOSTA</span>
-          <span class="text-[10px] text-slate-400"><i class="fa-regular fa-clock"></i> Há 12 min</span>
-        </div>
-        <h4 class="text-xs font-bold text-white">Prefeitura de São José dos Campos (SJC)</h4>
-        <p class="text-xs text-slate-300 mt-1 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800/80 italic font-mono text-[11px]">
-          "Atenção empresa TM ENGENHARIA CONSULTORIA: Favor enviar a proposta readequada e planilha BDI de custos em até 2 horas via sistema."
-        </p>
-      </div>
-    </div>
-  </aside>
-
-  <!-- MAIN CONTAINER -->
-  <main class="max-w-7xl mx-auto px-4 pt-6 flex-1 w-full space-y-6">
-
-    <!-- METRICS GRID -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="glass-card rounded-2xl p-4 border border-slate-700/50 hover:border-orange-500/40 transition">
-        <div class="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
-          <span>VALOR EM DISPUTA</span>
-          <div class="w-7 h-7 rounded-lg bg-orange-500/10 text-orange-400 flex items-center justify-center"><i class="fa-solid fa-sack-dollar text-sm"></i></div>
-        </div>
-        <div id="metric-valor-total" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">R$ 0,00</div>
-        <div class="mt-2 text-[11px] text-emerald-400 font-medium flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Oportunidades Filé Mignon Ativas</div>
-      </div>
-
-      <div class="glass-card rounded-2xl p-4 border border-slate-700/50 hover:border-blue-500/40 transition">
-        <div class="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
-          <span>LICITAÇÕES</span>
-          <div class="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center"><i class="fa-solid fa-fire text-amber-500 text-sm"></i></div>
-        </div>
-        <div id="metric-total" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">0</div>
-        <div class="mt-2 text-[11px] text-slate-400 font-medium flex items-center gap-1"><i class="fa-solid fa-shield-halved text-blue-400"></i> Monitoramento VIP Contínuo</div>
-      </div>
-
-      <div class="glass-card rounded-2xl p-4 border border-slate-700/50 hover:border-emerald-500/40 transition">
-        <div class="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
-          <span>APROVADAS</span>
-          <div class="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center"><i class="fa-solid fa-circle-check text-sm"></i></div>
-        </div>
-        <div id="metric-aprovadas" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tracking-tight">0</div>
-        <div class="mt-2 text-[11px] text-emerald-300/80 font-medium flex items-center gap-1"><i class="fa-solid fa-paper-plane"></i> Prontas para Envio / Disputa</div>
-      </div>
-
-      <div class="glass-card rounded-2xl p-4 border border-slate-700/50 hover:border-purple-500/40 transition relative overflow-hidden group">
-        <div class="flex items-center justify-between text-slate-400 text-xs font-semibold mb-1">
-          <span>RADAR CONCORRENTES</span>
-          <div class="w-7 h-7 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center"><i class="fa-solid fa-chart-radar text-sm"></i></div>
-        </div>
-        <div class="text-xl sm:text-2xl font-extrabold text-purple-300 tracking-tight flex items-center gap-2">
-          -21.4% <span class="text-xs text-slate-400 font-normal">Desc. Médio</span>
-        </div>
-        <div class="mt-2 text-[11px] text-purple-300/90 font-medium flex items-center gap-1 truncate">
-          <i class="fa-solid fa-bullseye text-purple-400"></i> PMOC / PGR no Vale do Paraíba
-        </div>
-      </div>
+    <p class="note"><strong>Importante:</strong> este painel organiza os editais e prepara proposta e precificação. A participação e o envio de lances são feitos por você, com seu login gov.br, no Compras.gov.br/PNCP.</p>
+    <section class="stats" aria-label="Resumo das licitações">
+      <div class="stat"><small>Licitações ativas</small><b id="stat-count">—</b><span>editais acompanhados</span></div>
+      <div class="stat"><small>Valor total estimado</small><b id="stat-total">—</b><span>soma dos editais ativos</span></div>
+      <div class="stat"><small>Próximo prazo</small><b id="stat-prazo">—</b><span id="stat-prazo-cidade">aguardando dados</span></div>
     </section>
-
-    <!-- FILTROS -->
-    <section class="glass-card rounded-2xl p-4 space-y-4 border border-slate-800">
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-        <div class="md:col-span-7 relative">
-          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
-          <input type="text" id="search-input" placeholder="Buscar por órgão, objeto ou código..." class="w-full bg-slate-900/80 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition"/>
-        </div>
-        <div class="md:col-span-5 relative">
-          <i class="fa-solid fa-location-dot absolute left-3.5 top-3.5 text-orange-500 text-sm"></i>
-          <select id="city-filter" class="w-full bg-slate-900/80 border border-slate-700 rounded-xl pl-10 pr-8 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-orange-500 transition appearance-none cursor-pointer">
-            <option value="ALL">📍 Todas as Cidades Monitoradas</option>
-            <option value="SAO JOSE DOS CAMPOS">São José dos Campos (SJC)</option>
-            <option value="TAUBATE">Taubaté</option>
-            <option value="JACAREI">Jacareí</option>
-            <option value="PINDAMONHANGABA">Pindamonhangaba</option>
-            <option value="GUARATINGUETA">Guaratinguetá</option>
-            <option value="UBATUBA">Ubatuba</option>
-            <option value="SAO SEBASTIAO">São Sebastião</option>
-            <option value="ILHABELA">Ilhabela</option>
-            <option value="CARAGUATATUBA">Caraguatatuba</option>
-            <option value="SAO PAULO">São Paulo</option>
-            <option value="SANTOS">Santos</option>
-            <option value="GUARULHOS">Guarulhos</option>
-          </select>
-          <i class="fa-solid fa-chevron-down absolute right-3.5 top-3.5 text-slate-400 text-xs pointer-events-none"></i>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between gap-2 overflow-x-auto pb-1 pt-1 no-scrollbar">
-        <div class="flex items-center gap-2">
-          <button data-status="ALL" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-orange-500 text-white shadow-md transition whitespace-nowrap">Todas (<span id="count-all">0</span>)</button>
-          <button data-status="ABERTA" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-emerald-400 hover:bg-slate-700 transition whitespace-nowrap">🟢 Disputas Abertas (<span id="count-aberta">0</span>)</button>
-          <button data-status="A_ABRIR" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-amber-400 hover:bg-slate-700 transition whitespace-nowrap">🟡 A Abrir / Agendadas (<span id="count-a-abrir">0</span>)</button>
-          <button data-status="FINALIZADA" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 hover:bg-slate-700 transition whitespace-nowrap">⚪ Finalizadas (<span id="count-finalizadas">0</span>)</button>
-          <button data-status="GANHA" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-blue-400 hover:bg-slate-700 transition whitespace-nowrap">🏆 Ganhas (<span id="count-ganhas">0</span>)</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- CARDS CONTAINER -->
-    <section id="cards-container" class="space-y-4">
-      <!-- Renderizado via JS -->
-    </section>
-
-  </main>
-
-  <!-- MODAL DE DETALHES COMPLETO -->
-  <div id="modal-details" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
-    <div class="glass-card bg-[#0f172a] border border-slate-700 rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
-      <div class="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-orange-500/10 border border-orange-500/30 flex items-center justify-center text-orange-500 font-bold"><i class="fa-solid fa-file-contract"></i></div>
-          <div>
-            <span id="modal-badge-status" class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">APROVADA</span>
-            <h3 id="modal-title" class="text-base font-bold text-white mt-0.5">---</h3>
-          </div>
-        </div>
-        <button id="modal-close-btn" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div class="p-5 overflow-y-auto space-y-5 flex-1">
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 bg-slate-900/60 rounded-xl border border-slate-800 text-xs">
-          <div><span class="text-slate-500 block uppercase text-[10px]">Órgão Público</span><strong id="modal-orgao" class="text-slate-200">---</strong></div>
-          <div><span class="text-slate-500 block uppercase text-[10px]">Cidade</span><strong id="modal-cidade" class="text-slate-200">---</strong></div>
-          <div><span class="text-slate-500 block uppercase text-[10px]">Valor Estimado</span><strong id="modal-valor" class="text-emerald-400 font-bold text-sm">---</strong></div>
-          <div><span class="text-slate-500 block uppercase text-[10px]">Modalidade</span><strong id="modal-modalidade" class="text-slate-200">Dispensa Eletrônica</strong></div>
-          <div><span class="text-slate-500 block uppercase text-[10px]">Nota IA Gemini</span><strong id="modal-nota" class="text-amber-400 font-bold">9.5/10</strong></div>
-          <div><span class="text-slate-500 block uppercase text-[10px]">Abertura</span><strong id="modal-data" class="text-slate-200">Em Aberto</strong></div>
-        </div>
-
-        <div class="p-3 bg-indigo-950/40 border border-indigo-500/30 rounded-xl flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center"><i class="fa-solid fa-building-columns text-sm"></i></div>
-            <div>
-              <span class="text-xs font-bold text-white block">Edital Oficial no PNCP</span>
-              <span class="text-[10px] text-slate-400">Consulte o edital original diretamente no portal governamental</span>
-            </div>
-          </div>
-          <a id="modal-link-edital" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap shadow-md">
-            <span>Acessar Edital</span>
-            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-          </a>
-        </div>
-
-        <!-- INTELIGÊNCIA DE MERCADO LOCAL -->
-        <div class="p-3.5 bg-slate-900/80 border border-purple-500/30 rounded-xl space-y-2.5">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <i class="fa-solid fa-chart-line text-purple-400 text-xs"></i>
-              <h4 class="text-xs font-bold text-purple-300 uppercase tracking-wider">INTELIGÊNCIA DE MERCADO LOCAL (VALE DO PARAÍBA & SP)</h4>
-            </div>
-            <span class="px-2 py-0.5 text-[9px] bg-purple-500/20 text-purple-300 border border-purple-500/30 rounded font-bold">Radar TM</span>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div class="p-2.5 bg-slate-950 rounded-lg border border-slate-800">
-              <span class="text-[10px] text-slate-400 block font-semibold">Média de Desconto dos Concorrentes</span>
-              <span class="text-sm font-extrabold text-amber-400">18.5% a 24.0% de desconto</span>
-              <p class="text-[10px] text-slate-500 mt-0.5">Baseado nas últimas 5 disputas desse tipo na região.</p>
-            </div>
-
-            <div class="p-2.5 bg-slate-950 rounded-lg border border-slate-800">
-              <span class="text-[10px] text-slate-400 block font-semibold">Validado contra Stop Loss (Planilha P26)</span>
-              <span class="text-sm font-extrabold text-emerald-400 flex items-center gap-1">
-                <i class="fa-solid fa-shield-check"></i> Margem Segura Aprovada
-              </span>
-              <p class="text-[10px] text-slate-500 mt-0.5">Preço estimado acima do piso de lucro aceitável.</p>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">RESUMO EXECUTIVO DO ESCOPO</h4>
-          <p id="modal-desc" class="text-xs text-slate-300 leading-relaxed bg-slate-900/30 p-3 rounded-lg border border-slate-800/60">---</p>
-        </div>
-
-        <!-- DOCUMENTOS GERADOS PELA IA TM RESTAURADOS -->
-        <div>
-          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">DOCUMENTOS GERADOS PELA IA TM</h4>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <a id="modal-link-doc" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-3 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-blue-500/50 transition group">
-              <div class="w-8 h-8 rounded bg-[#185abd] text-white flex items-center justify-center font-black text-sm shadow-md shrink-0">W</div>
-              <div class="overflow-hidden">
-                <span class="text-xs font-semibold text-slate-200 block truncate group-hover:text-blue-400 transition">Proposta Comercial (.docx)</span>
-                <span class="text-[10px] text-slate-400">Gerar Google Docs Preenchido</span>
-              </div>
-            </a>
-            
-            <a id="modal-link-sheet" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-3 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-emerald-500/50 transition group">
-              <div class="w-8 h-8 rounded bg-[#107c41] text-white flex items-center justify-center font-black text-sm shadow-md shrink-0">X</div>
-              <div class="overflow-hidden">
-                <span class="text-xs font-semibold text-slate-200 block truncate group-hover:text-emerald-400 transition">Planilha BDI e Custos (.xlsx)</span>
-                <span class="text-[10px] text-slate-400">Gerar Aba ENTRADA Preenchida</span>
-              </div>
-            </a>
-
-            <a id="modal-link-cotacao" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-3 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-orange-500/50 transition group">
-              <div class="w-8 h-8 rounded bg-orange-500 text-slate-950 flex items-center justify-center font-black text-sm shadow-md shrink-0">
-                <i class="fa-solid fa-file-signature text-slate-950"></i>
-              </div>
-              <div class="overflow-hidden">
-                <span class="text-xs font-semibold text-slate-200 block truncate group-hover:text-orange-400 transition">Solicitação Cotação Neutra</span>
-                <span class="text-[10px] text-slate-400">Doc Neutro V2 + Rascunho Gmail</span>
-              </div>
-            </a>
-          </div>
-        </div>
-
-        <!-- ANÁLISE DE VIABILIDADE DO EDITAL / TR (PDF + GEMINI VIA BACKEND) -->
-        <div class="p-3.5 bg-slate-900/80 border border-orange-500/30 rounded-xl space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div>
-              <h4 class="text-xs font-bold text-orange-400 uppercase tracking-wider flex items-center gap-1.5">
-                <i class="fa-solid fa-file-pdf"></i> Análise de Viabilidade do Edital / TR (PDF)
-              </h4>
-              <p class="text-[10px] text-slate-400">
-                Envie o PDF baixado manualmente para avaliar escopo, prazos e exigência de acervo (abertura em 21/09/2026)
-              </p>
-            </div>
-            <span id="pdf-status-badge" class="px-2 py-0.5 text-[10px] font-bold rounded bg-slate-800 text-slate-300 border border-slate-700">
-              Aguardando PDF
-            </span>
-          </div>
-
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <input
-              type="file"
-              id="input-pdf-edital"
-              accept="application/pdf,.pdf"
-              class="block w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-orange-400 hover:file:bg-slate-700 bg-slate-950 border border-slate-800 rounded-xl cursor-pointer"
-            >
-            <button
-              id="btn-analisar-pdf"
-              type="button"
-              onclick="analisarPdfEditalGemini()"
-              class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-black transition flex items-center justify-center gap-1.5 whitespace-nowrap shadow-md"
-            >
-              <i class="fa-solid fa-wand-magic-sparkles"></i> <span>Analisar PDF</span>
-            </button>
-          </div>
-
-          <div
-            id="resultado-analise-pdf"
-            class="hidden p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs text-slate-200 whitespace-pre-line leading-relaxed"
-          ></div>
-        </div>
-      </div>
-      
-      <!-- RODAPÉ DE AÇÕES COMPLETO -->
-      <div class="p-4 border-t border-slate-800 bg-slate-900/80 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap">
-          <button id="modal-btn-recusar" onclick="recusarEExcluirAtual()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-rose-950/60 text-rose-400 border border-slate-700/80 text-xs font-bold transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-trash-can"></i> Excluir / Descartar</button>
-          <button id="modal-btn-editar" onclick="editarLicitação()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700/80 text-xs font-bold transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-pen"></i> Editar</button>
-          <button id="modal-btn-checklist" onclick="exibirChecklist()" class="px-3 py-2 rounded-xl bg-amber-950/60 hover:bg-amber-900/80 text-amber-400 border border-amber-500/40 text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm"><i class="fa-solid fa-bolt text-amber-400"></i> Check-list Exigências</button>
-          <a id="modal-btn-pdf" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-red-900/40 hover:bg-red-800/60 text-red-300 border border-red-500/40 text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm"><i class="fa-solid fa-file-pdf text-red-400"></i> Ver PDF</a>
-        </div>
-        <button id="modal-btn-disputar" onclick="abrirModalAgendamentoDoModal()" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition flex items-center justify-center gap-2"><span>🚀 DISPUTAR AGORA</span></button>
-      </div>
-    </div>
   </div>
+</header>
 
-  <!-- MODAL DA CENTRAL DE DISPUTA & AGENDAMENTO -->
-  <div id="modalAgendamento" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-[60]">
-    <div class="bg-[#0f172a] border border-slate-700/80 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-orange-500/10 border border-orange-500/30 flex items-center justify-center text-orange-400 font-bold">
-            <i class="fa-solid fa-crosshairs text-sm"></i>
-          </div>
-          <div>
-            <h3 class="text-base font-bold text-white flex items-center gap-2">Central de Disputa & Agendamento</h3>
-            <p class="text-[11px] text-slate-400">TM Engenharia - Automação Nuvem</p>
-          </div>
-        </div>
-        <button onclick="fecharModalAgendamento()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
+<main class="wrap">
+  <section class="toolbar" aria-label="Busca e filtros">
+    <input id="busca" type="search" placeholder="Buscar por cidade, órgão ou objeto…" aria-label="Buscar licitações" autocomplete="off">
+    <select id="filtro-cidade" aria-label="Filtrar por cidade"><option value="">Todas as cidades</option></select>
+    <select id="ordenar" aria-label="Ordenar licitações">
+      <option value="prazo">Ordenar: prazo mais próximo</option>
+      <option value="valor-desc">Ordenar: maior valor</option>
+      <option value="valor-asc">Ordenar: menor valor</option>
+      <option value="cidade">Ordenar: cidade (A–Z)</option>
+    </select>
+  </section>
+  <p class="resultado" id="resultado" aria-live="polite">Carregando licitações…</p>
+  <section class="grid" id="lista" aria-label="Lista de licitações">
+    <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+  </section>
+</main>
 
-      <p class="text-xs text-slate-300 bg-slate-900/80 p-3 rounded-xl border border-slate-800 leading-relaxed font-medium line-clamp-2" id="modalObjetoTexto">
-        Carregando dados da licitação...
-      </p>
-      
-      <div class="space-y-3.5">
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Deseja disputar este edital com o Robô?</label>
-          <select id="selectConfirmarEntrada" class="w-full bg-slate-900 border border-slate-700 text-slate-100 text-xs font-bold rounded-xl p-3 focus:outline-none focus:border-orange-500 cursor-pointer">
-            <option value="SIM">✅ SIM - Confirmar Participação e Ativar Robô Nuvem</option>
-            <option value="NAO">❌ NÃO - Apenas Agendar Lembrete (Sem Disputa Automática)</option>
-          </select>
-        </div>
+<footer class="footer">TM Engenharia · Dados dos editais conforme <strong>licitacoes.json</strong> e PNCP. Confira sempre o edital oficial antes de participar.</footer>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-400 mb-1">Data/Hora de Início:</label>
-            <input type="text" id="inputDataHora" placeholder="dd/mm/aaaa --:--" class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl p-2.5 focus:outline-none focus:border-orange-500">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-400 mb-1">Valor Limite / Stop-Loss (P26):</label>
-            <input type="text" id="inputStopLoss" placeholder="R$ 0,00" class="w-full bg-slate-900 border border-slate-700 text-emerald-400 font-bold text-xs rounded-xl p-2.5 focus:outline-none focus:border-orange-500">
-          </div>
-        </div>
+<div id="modal-root"></div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-400 mb-1">Estratégia Inicial do Robô:</label>
-          <select id="selectEstrategia" class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl p-2.5 focus:outline-none focus:border-orange-500 cursor-pointer">
-            <option value="SNIPER">🎯 Sniper (Dispara lance de cobertura no final da disputa)</option>
-            <option value="CONTINUO">⚡ Monitoramento Contínuo (Cobre imediatamente a cada lance)</option>
-            <option value="CONSERVADOR">🛡️ Conservador (Mantém margem de lucro com lances curtos)</option>
-          </select>
-        </div>
+<script>
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbywgNOa53Ne7drp2dhW0fPqk7nGdLimsuKADpstm0G1NEAuzc2sc9T1INgFSBIILrrMpw/exec";
+const MODELO_PROPOSTA_URL = "https://docs.google.com/document/d/1lugNZTsPD4Iqg1uHsA2AwobFL-y18Wc-Nkenc9iVBa4/copy";
+const MODELO_PRECIFICACAO_URL = "https://docs.google.com/spreadsheets/d/1ZJEP9hf_7Hks6vw-paZJYofx8T06xExa/copy";
 
-        <div class="p-3 bg-slate-900/90 border border-slate-800 rounded-xl space-y-2">
-          <div class="flex items-center gap-3">
-            <input type="checkbox" id="checkAutoAceite" checked class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
-            <label for="checkAutoAceite" class="text-xs text-slate-300 font-medium cursor-pointer">
-              <span class="font-bold text-emerald-400 block">Auto-Aceite de Termos & ME/EPP</span>
-              <span class="text-[10px] text-slate-400">O robô marcará automaticamente os checkboxes do Compras.gov.br.</span>
-            </label>
-          </div>
+let licitacoesData = [];
+const $ = (id) => document.getElementById(id);
 
-          <div class="flex items-center gap-3 pt-1 border-t border-slate-800">
-            <input type="checkbox" id="checkTelegram" checked class="w-4 h-4 accent-orange-500 rounded cursor-pointer">
-            <label for="checkTelegram" class="text-xs text-slate-300 font-medium cursor-pointer">
-              <span class="font-bold text-white block">Enviar Alerta 30 Min Antes (Telegram/Zap)</span>
-              <span class="text-[10px] text-slate-400">Dispara o link direto no celular às 7h30 para pregões das 8h.</span>
-            </label>
-          </div>
-        </div>
+function escaparHtml(v){return String(v ?? "").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function parseValor(v){
+  if(typeof v === "number") return isFinite(v) ? v : 0;
+  const s = String(v ?? "").replace(/[^\d,.-]/g,"");
+  if(!s) return 0;
+  const n = s.includes(",") ? Number(s.replace(/\./g,"").replace(",",".")) : Number(s);
+  return isFinite(n) ? n : 0;
+}
+function formatarMoeda(v){return parseValor(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});}
+function parsePrazo(v){
+  if(!v) return null;
+  const s = String(v).trim();
+  const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:[ T](\d{2}):(\d{2}))?/);
+  if(br){const d=new Date(+br[3],+br[2]-1,+br[1],+(br[4]||23),+(br[5]||59));return isNaN(d)?null:d;}
+  const d = new Date(s.length===10 ? s+"T23:59:59" : s);
+  return isNaN(d) ? null : d;
+}
+function formatarPrazo(v){
+  const d = parsePrazo(v);
+  if(!d) return v ? String(v) : "Não informado";
+  return d.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+}
+function statusPrazo(v){
+  const d = parsePrazo(v);
+  if(!d) return {classe:"status-sem",rotulo:"Prazo não informado",relativo:"",dias:null};
+  const dias = Math.ceil((d - new Date()) / 86400000);
+  if(dias < 0) return {classe:"status-encerrado",rotulo:"Prazo encerrado",relativo:"encerrado há "+Math.abs(dias)+(Math.abs(dias)===1?" dia":" dias"),dias};
+  if(dias === 0) return {classe:"status-urgente",rotulo:"Encerra hoje",relativo:"encerra hoje",dias};
+  if(dias === 1) return {classe:"status-urgente",rotulo:"Encerra amanhã",relativo:"falta 1 dia",dias};
+  if(dias <= 7) return {classe:"status-perto",rotulo:"Encerra em "+dias+" dias",relativo:"faltam "+dias+" dias",dias};
+  return {classe:"status-aberto",rotulo:"Prazo aberto",relativo:"faltam "+dias+" dias",dias};
+}
+function normalizar(item){
+  const link = item.link_edital || item.editalUrl || item.link || item.url || "";
+  return {
+    id: String(item.id ?? link ?? ""),
+    orgao: item.orgao || "Órgão não informado",
+    objeto: item.objeto || item.descricao || item.titulo || "Objeto não informado",
+    valor: parseValor(item.valor),
+    cidade: item.cidade || "Cidade não informada",
+    categoria: item.categoria || "",
+    prazo: item.data_fim || item.prazo || item.data || "",
+    linkEdital: link
+  };
+}
+function idsDe(lista){
+  if(!Array.isArray(lista)) return new Set();
+  return new Set(lista.map((x)=>String(typeof x==="object" && x!==null ? (x.id ?? "") : x)).filter(Boolean));
+}
+function idsDescartadosLocal(){
+  try{return idsDe(JSON.parse(localStorage.getItem("tm_descartados_ids")||"[]"));}catch(e){return new Set();}
+}
+async function buscarJson(url,obrigatorio){
+  try{
+    const r = await fetch(url+"?t="+Date.now(),{cache:"no-store"});
+    if(!r.ok) throw new Error(url+" respondeu "+r.status);
+    return await r.json();
+  }catch(e){ if(obrigatorio) throw e; return null; }
+}
+async function carregar(){
+  $("resultado").textContent = "Carregando licitações…";
+  try{
+    const [dados,cancelados] = await Promise.all([
+      buscarJson("licitacoes.json",true),
+      buscarJson("cancelados.json",false)
+    ]);
+    const removidos = new Set([...idsDe(cancelados),...idsDescartadosLocal()]);
+    const lista = Array.isArray(dados) ? dados : (dados.licitacoes || []);
+    licitacoesData = lista.map(normalizar).filter((i)=>!removidos.has(i.id));
+    preencherCidades();
+    atualizarStats();
+    render();
+  }catch(e){
+    $("stat-count").textContent="—";$("stat-total").textContent="—";$("stat-prazo").textContent="—";
+    $("resultado").textContent = "Não foi possível carregar os dados.";
+    $("lista").innerHTML = '<div class="estado" style="grid-column:1/-1"><h2>Não foi possível carregar as licitações</h2><p>Verifique a conexão e tente novamente. ('+escaparHtml(e.message)+')</p><button class="btn btn-proposta" id="tentar" type="button">Tentar novamente</button></div>';
+    $("tentar").addEventListener("click",carregar);
+  }
+}
+function preencherCidades(){
+  const sel = $("filtro-cidade");
+  const atual = sel.value;
+  const cidades = [...new Set(licitacoesData.map((i)=>i.cidade))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+  sel.innerHTML = '<option value="">Todas as cidades</option>'+cidades.map((c)=>'<option value="'+escaparHtml(c)+'">'+escaparHtml(c)+'</option>').join("");
+  sel.value = cidades.includes(atual) ? atual : "";
+}
+function atualizarStats(){
+  $("stat-count").textContent = licitacoesData.length;
+  $("stat-total").textContent = formatarMoeda(licitacoesData.reduce((s,i)=>s+i.valor,0));
+  const futuros = licitacoesData.map((i)=>({i,d:parsePrazo(i.prazo)})).filter((x)=>x.d && x.d>=new Date()).sort((a,b)=>a.d-b.d);
+  if(futuros.length){
+    $("stat-prazo").textContent = futuros[0].d.toLocaleDateString("pt-BR");
+    $("stat-prazo-cidade").textContent = futuros[0].i.cidade+" · "+statusPrazo(futuros[0].i.prazo).relativo;
+  }else{
+    $("stat-prazo").textContent = "—";
+    $("stat-prazo-cidade").textContent = "nenhum prazo futuro na lista";
+  }
+}
+function filtradas(){
+  const q = $("busca").value.trim().toLocaleLowerCase("pt-BR");
+  const cidade = $("filtro-cidade").value;
+  const ordem = $("ordenar").value;
+  let lista = licitacoesData.filter((i)=>(!cidade||i.cidade===cidade)&&(!q||(i.cidade+" "+i.orgao+" "+i.objeto+" "+i.id).toLocaleLowerCase("pt-BR").includes(q)));
+  const prazoVal = (i)=>{const d=parsePrazo(i.prazo);return d?d.getTime():Infinity;};
+  lista.sort((a,b)=>{
+    if(ordem==="valor-desc") return b.valor-a.valor;
+    if(ordem==="valor-asc") return a.valor-b.valor;
+    if(ordem==="cidade") return a.cidade.localeCompare(b.cidade,"pt-BR")||prazoVal(a)-prazoVal(b);
+    const ea=statusPrazo(a.prazo).dias<0?1:0, eb=statusPrazo(b.prazo).dias<0?1:0;
+    return ea-eb || prazoVal(a)-prazoVal(b);
+  });
+  return lista;
+}
+function cardHtml(item){
+  const st = statusPrazo(item.prazo);
+  const link = item.linkEdital ? '<a class="btn btn-outline" href="'+escaparHtml(item.linkEdital)+'" target="_blank" rel="noopener">Abrir edital no PNCP</a>' : '<button class="btn btn-outline" type="button" disabled>Edital no PNCP indisponível</button>';
+  return '<article class="card">'
+    +'<div class="card-top"><span class="chip chip-cidade">📍 '+escaparHtml(item.cidade)+'</span><span class="chip '+st.classe+'">'+escaparHtml(st.rotulo)+'</span></div>'
+    +(item.categoria?'<div><span class="chip chip-cat">'+escaparHtml(item.categoria)+'</span></div>':'')
+    +'<div><p class="orgao">'+escaparHtml(item.orgao)+'</p><h2 class="objeto" title="'+escaparHtml(item.objeto)+'">'+escaparHtml(item.objeto)+'</h2></div>'
+    +'<div class="meta"><div><small>Valor estimado</small><p class="valor"><em>R$</em> '+escaparHtml(formatarMoeda(item.valor).replace(/^R\$\s*/,""))+'</p></div>'
+    +'<div><small>Prazo final</small><p class="prazo">'+escaparHtml(formatarPrazo(item.prazo))+(st.relativo?'<span>'+escaparHtml(st.relativo)+'</span>':'')+'</p></div></div>'
+    +(item.id?'<p class="idpncp">ID PNCP: '+escaparHtml(item.id)+'</p>':'')
+    +'<div class="acoes">'
+    +'<button class="btn btn-proposta" type="button" data-acao="proposta" data-id="'+escaparHtml(item.id)+'">Proposta Comercial</button>'
+    +'<button class="btn btn-preco" type="button" data-acao="precificacao" data-id="'+escaparHtml(item.id)+'">Planilha de Precificação</button>'
+    +link
+    +'<button class="btn btn-outline" type="button" data-acao="documentos" data-id="'+escaparHtml(item.id)+'">Documentos do edital</button>'
+    +'</div></article>';
+}
+function render(){
+  const lista = filtradas();
+  $("resultado").textContent = lista.length===licitacoesData.length
+    ? lista.length+(lista.length===1?" licitação ativa":" licitações ativas")
+    : "Mostrando "+lista.length+" de "+licitacoesData.length+" licitações";
+  $("lista").innerHTML = lista.length ? lista.map(cardHtml).join("")
+    : '<div class="estado" style="grid-column:1/-1"><h2>Nenhuma licitação encontrada</h2><p>Ajuste a busca ou o filtro de cidade.</p></div>';
+}
+function fecharModal(){$("modal-root").innerHTML="";document.body.style.overflow="";}
+function abrirModal(html){
+  $("modal-root").innerHTML = '<div class="overlay" id="overlay"><div class="modal" role="dialog" aria-modal="true">'+html+'</div></div>';
+  document.body.style.overflow="hidden";
+  $("overlay").addEventListener("click",(e)=>{if(e.target.id==="overlay")fecharModal();});
+  const fechar=$("modal-fechar"); if(fechar) fechar.addEventListener("click",fecharModal);
+}
+document.addEventListener("keydown",(e)=>{if(e.key==="Escape")fecharModal();});
 
-        <div class="flex gap-2.5 pt-2">
-          <button onclick="fecharModalAgendamento()" class="w-1/3 py-2.5 rounded-xl border border-slate-700 text-slate-300 font-bold text-xs hover:bg-slate-800 transition">Cancelar</button>
-          <button onclick="confirmarEAtivarRobo()" class="w-2/3 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black text-xs transition shadow-lg flex items-center justify-center gap-2">
-            <span>🚀 CONFIRMAR E ATIVAR ROBÔ</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbywgNOa53Ne7drp2dhW0fPqk7nGdLimsuKADpstm0G1NEAuzc2sc9T1INgFSBIILrrMpw/exec";
-    const STORAGE_DISPUTA_ATIVA = "tm_disputa_ativa_v1";
-
-    let licitacoesData = [];
-    let currentFilterCity = "ALL";
-    let currentSearchQuery = "";
-    let activeItem = null;
-    let roboPausado = false; const MODELO_PROPOSTA_URL = "https://docs.google.com/document/d/1lugNZTsPD4Iqg1uHsA2AwobFL-y18Wc-Nkenc9iVBa4/copy"; const MODELO_PRECIFICACAO_URL = "https://docs.google.com/spreadsheets/d/1ZJEP9hf_7Hks6vw-paZJYofx8T06xExa/copy"; function escaparHtmlEdital(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");} function formatarPrazoEdital(p){if(!p)return "Não informado"; const d=new Date(p); return isNaN(d.getTime())?String(p):d.toLocaleString("pt-BR");} function copiarResumoEdital(){const t=document.getElementById("resumo-edital-texto"); if(!t)return; t.focus(); t.select(); const ok=()=>alert("Resumo do edital copiado! Cole no modelo."); if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t.value).then(ok).catch(()=>{try{document.execCommand("copy");}catch(e){} ok();});}else{try{document.execCommand("copy");}catch(e){} ok();}} async function gerarDocumentoEdital(id,tipo,btn){const item=(licitacoesData||[]).find(i=>String(i.id)===String(id)); if(!item){alert("Edital não encontrado na lista atual."); return;} const acao=tipo==="sheet"?"precificacao":"proposta"; const url=APPS_SCRIPT_URL+"?acao="+encodeURIComponent(acao)+"&orgao="+encodeURIComponent(item.orgao||"")+"&objeto="+encodeURIComponent(item.descricao||item.titulo||"")+"&valor="+encodeURIComponent(item.valor||"")+"&cidade="+encodeURIComponent(item.cidade||"")+"&prazo="+encodeURIComponent(item.prazo||"")+"&link="+encodeURIComponent(item.editalUrl||""); const textoOriginal=btn?btn.textContent:""; if(btn){btn.disabled=true; btn.textContent="Gerando...";} const novaAba=window.open("","_blank"); try{const resp=await fetch(url); const dados=await resp.json(); if(dados&&dados.ok&&dados.url){if(novaAba){novaAba.location.href=dados.url;}else{window.open(dados.url,"_blank");}}else{if(novaAba)novaAba.close(); alert("Não foi possível gerar o documento: "+((dados&&(dados.erro||dados.error||dados.mensagem))||"resposta inesperada do Apps Script")+". Use o botão Copiar modelo oficial como alternativa.");}}catch(e){if(novaAba)novaAba.close(); alert("Erro ao chamar o Apps Script: "+e.message+". Use o botão Copiar modelo oficial como alternativa.");}finally{if(btn){btn.disabled=false; btn.textContent=textoOriginal;}}} function abrirResumoEdital(id,tipo){const item=(licitacoesData||[]).find(i=>String(i.id)===String(id)); if(!item){alert("Edital não encontrado na lista atual."); return;} const titulo=tipo==="sheet"?"Planilha de Precificação":"Proposta Comercial"; const modeloUrl=tipo==="sheet"?MODELO_PRECIFICACAO_URL:MODELO_PROPOSTA_URL; const prazoFmt=formatarPrazoEdital(item.prazo); const resumo=[titulo+" — TM Engenharia","Órgão: "+(item.orgao||""),"Objeto: "+(item.descricao||item.titulo||""),"Valor estimado: "+(item.valorFormatado||item.valor||""),"Cidade: "+(item.cidade||""),"Prazo/Data: "+prazoFmt,"ID do edital: "+item.id,"Link PNCP: "+(item.editalUrl||"")].join(String.fromCharCode(10)); const appsUrl=APPS_SCRIPT_URL+"?orgao="+encodeURIComponent(item.orgao||"")+"&objeto="+encodeURIComponent(item.descricao||item.titulo||"")+"&valor="+encodeURIComponent(item.valor||"")+"&pncp="+encodeURIComponent(item.editalUrl||"")+"&cidade="+encodeURIComponent(item.cidade||"")+"&prazo="+encodeURIComponent(item.prazo||"")+"&id="+encodeURIComponent(item.id)+"&tipo="+encodeURIComponent(tipo); const antigo=document.getElementById("modal-resumo-edital"); if(antigo)antigo.remove(); const overlay=document.createElement("div"); overlay.id="modal-resumo-edital"; overlay.className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center bg-black/70 p-3"; overlay.setAttribute("onclick","if(event.target===this)this.remove()"); overlay.innerHTML='<div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-4 shadow-2xl max-h-[92vh] overflow-y-auto"><div class="flex items-start justify-between gap-3"><div><h3 class="text-lg font-extrabold text-white">'+escaparHtmlEdital(titulo)+'</h3><p class="text-xs text-slate-400">Dados do edital prontos para proposta e precificação. O resumo já foi copiado (se o navegador permitiu).</p></div><button onclick="document.getElementById(\'modal-resumo-edital\').remove()" class="text-slate-300 hover:text-white text-xl leading-none px-2">×</button></div><div class="mt-3 space-y-1 text-sm text-slate-200"><p><strong>Órgão:</strong> '+escaparHtmlEdital(item.orgao)+'</p><p><strong>Objeto:</strong> '+escaparHtmlEdital(item.descricao||item.titulo)+'</p><p><strong>Valor estimado:</strong> '+escaparHtmlEdital(item.valorFormatado||item.valor)+'</p><p><strong>Cidade:</strong> '+escaparHtmlEdital(item.cidade)+'</p><p><strong>Prazo/Data:</strong> '+escaparHtmlEdital(prazoFmt)+'</p></div><textarea id="resumo-edital-texto" readonly rows="9" class="mt-3 w-full rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm p-3">'+escaparHtmlEdital(resumo)+'</textarea><div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2"><button onclick="gerarDocumentoEdital(\''+item.id+'\',\''+tipo+'\',this)" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-3 text-sm">Gerar preenchido (Apps Script)</button><a href="'+escaparHtmlEdital(modeloUrl)+'" target="_blank" rel="noopener" class="text-center rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-3 text-sm">Copiar modelo oficial</a><button onclick="copiarResumoEdital()" class="rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-3 text-sm">Copiar resumo</button><a href="'+escaparHtmlEdital(item.editalUrl||"#")+'" target="_blank" rel="noopener" class="text-center rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold px-4 py-3 text-sm">Abrir no PNCP</a></div></div>'; document.body.appendChild(overlay); if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(resumo).catch(()=>{});}}
-
-    function obterIdsDescartadosLocal() {
-      try {
-        return JSON.parse(localStorage.getItem('tm_descartados_ids') || '[]');
-      } catch (e) {
-        return [];
-      }
+function abrirResumo(item,tipo){
+  const ehPlanilha = tipo==="precificacao";
+  const titulo = ehPlanilha ? "Planilha de Precificação" : "Proposta Comercial";
+  const modeloUrl = ehPlanilha ? MODELO_PRECIFICACAO_URL : MODELO_PROPOSTA_URL;
+  const resumo = [titulo+" — TM Engenharia","Órgão: "+item.orgao,"Objeto: "+item.objeto,"Valor estimado: "+formatarMoeda(item.valor),"Cidade: "+item.cidade,"Prazo/Data: "+formatarPrazo(item.prazo),"ID do edital: "+item.id,"Link PNCP: "+item.linkEdital].join("\n");
+  abrirModal(
+    '<div class="modal-head"><div><h2>'+titulo+'</h2><p>Dados do edital prontos para proposta e precificação. O resumo já foi copiado (se o navegador permitiu).</p></div>'
+    +'<button class="fechar" id="modal-fechar" type="button" aria-label="Fechar">✕</button></div>'
+    +'<div class="resumo-linhas"><p><b>Órgão:</b> '+escaparHtml(item.orgao)+'</p><p><b>Objeto:</b> '+escaparHtml(item.objeto)+'</p>'
+    +'<p><b>Valor estimado:</b> '+escaparHtml(formatarMoeda(item.valor))+'</p><p><b>Cidade:</b> '+escaparHtml(item.cidade)+'</p>'
+    +'<p><b>Prazo/Data:</b> '+escaparHtml(formatarPrazo(item.prazo))+'</p></div>'
+    +'<textarea id="resumo-texto" readonly rows="8" aria-label="Resumo do edital">'+escaparHtml(resumo)+'</textarea>'
+    +'<div class="modal-acoes">'
+    +'<button class="btn btn-gerar" id="btn-gerar" type="button">Gerar preenchido (Apps Script)</button>'
+    +'<a class="btn btn-modelo" href="'+modeloUrl+'" target="_blank" rel="noopener">Copiar modelo oficial</a>'
+    +'<button class="btn btn-outline" id="btn-copiar" type="button">Copiar resumo</button>'
+    +(item.linkEdital?'<a class="btn btn-outline" href="'+escaparHtml(item.linkEdital)+'" target="_blank" rel="noopener">Abrir no PNCP</a>':'')
+    +'</div><p class="feedback" id="feedback" aria-live="polite"></p>'
+  );
+  if(navigator.clipboard) navigator.clipboard.writeText(resumo).catch(()=>{});
+  $("btn-copiar").addEventListener("click",()=>copiarResumo(resumo));
+  $("btn-gerar").addEventListener("click",(e)=>gerarPreenchido(item,tipo,e.currentTarget));
+}
+async function copiarResumo(resumo){
+  const t=$("resumo-texto"), fb=$("feedback");
+  try{ await navigator.clipboard.writeText(resumo); fb.textContent="Resumo do edital copiado! Cole no modelo."; }
+  catch(e){
+    if(t){t.focus();t.select();try{document.execCommand("copy");fb.textContent="Resumo do edital copiado! Cole no modelo.";return;}catch(_){}}
+    fb.textContent="Selecione o texto acima e copie manualmente.";
+  }
+}
+async function gerarPreenchido(item,tipo,btn){
+  const acao = tipo==="precificacao" ? "precificacao" : "proposta";
+  const url = APPS_SCRIPT_URL+"?acao="+encodeURIComponent(acao)
+    +"&orgao="+encodeURIComponent(item.orgao||"")
+    +"&objeto="+encodeURIComponent(item.objeto||"")
+    +"&valor="+encodeURIComponent(item.valor||"")
+    +"&cidade="+encodeURIComponent(item.cidade||"")
+    +"&prazo="+encodeURIComponent(item.prazo||"")
+    +"&link="+encodeURIComponent(item.linkEdital||"");
+  const textoOriginal = btn.textContent;
+  btn.disabled=true; btn.textContent="Gerando…";
+  const novaAba = window.open("","_blank");
+  try{
+    const resp = await fetch(url);
+    const dados = await resp.json();
+    if(dados && dados.ok && dados.url){
+      if(novaAba) novaAba.location.href=dados.url; else window.open(dados.url,"_blank");
+      $("feedback").textContent="Documento gerado e aberto em nova aba.";
+    }else{
+      if(novaAba) novaAba.close();
+      alert("Não foi possível gerar o documento: "+((dados&&(dados.erro||dados.error||dados.mensagem))||"resposta inesperada do Apps Script")+". Use o botão Copiar modelo oficial como alternativa.");
     }
-
-    function salvarIdDescartadoLocal(id) {
-      const lista = obterIdsDescartadosLocal();
-      if (!lista.includes(id)) {
-        lista.push(id);
-        localStorage.setItem('tm_descartados_ids', JSON.stringify(lista));
-      }
-    }
-
-    async function excluirCardPermanente(id) {
-      if (!confirm("Deseja realmente excluir este edital? Ele será removido da soma e não aparecerá mais.")) {
-        return;
-      }
-
-      salvarIdDescartadoLocal(id);
-      licitacoesData = licitacoesData.filter(item => item.id !== id);
-
-      try {
-        const ativaRaw = localStorage.getItem(STORAGE_DISPUTA_ATIVA);
-        if (ativaRaw) {
-          const ativa = JSON.parse(ativaRaw);
-          if (ativa.id === id) {
-            localStorage.removeItem(STORAGE_DISPUTA_ATIVA);
-            renderEstadoCockpitVazio();
-          }
-        }
-      } catch (e) {}
-
-      atualizarContadores();
-      renderCards();
-
-      try {
-        await fetch("/api/descartar", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: id })
-        });
-      } catch (e) {
-        console.warn("Servidor local de gravação offline; exclusão salva no navegador.");
-      }
-    }
-
-    function recusarEExcluirAtual() {
-      if (activeItem) {
-        const idParaExcluir = activeItem.id;
-        closeModal();
-        excluirCardPermanente(idParaExcluir);
-      } else {
-        closeModal();
-      }
-    }
-
-    function parseValorNumerico(val) {
-      if (val === null || val === undefined) return 0;
-      if (typeof val === 'number') return val;
-      const strVal = String(val);
-      const numStr = strVal.replace(/[^\d,-]/g, '').replace('.', '').replace(',', '.');
-      return parseFloat(numStr) || 0;
-    }
-
-    async function carregarLicitacoes() {
-      let descartadosServidor = [];
-      try {
-        const resDesc = await fetch("descartados.json?t=" + new Date().getTime()); /* Blocklist persistente cancelados.json: some para todos */ try { const resCanc = await fetch("cancelados.json?t=" + new Date().getTime()); if (resCanc.ok) { const dadosCanc = await resCanc.json(); var canceladosServidor = (Array.isArray(dadosCanc) ? dadosCanc : []).map(item => typeof item === "string" ? item : (item && item.id)).filter(Boolean); } } catch (eCanc) {}
-        if (resDesc.ok) {
-          descartadosServidor = await resDesc.json();
-        }
-      } catch (e) {}
-
-      const descartadosTotal = new Set([...obterIdsDescartadosLocal(), ...(typeof canceladosServidor !== "undefined" ? canceladosServidor : []), ...(Array.isArray(descartadosServidor) ? descartadosServidor : [])]);
-
-      try {
-        const res = await fetch("licitacoes.json?t=" + new Date().getTime());
-        if (res.ok) {
-          const dadosJSON = await res.json();
-          if (Array.isArray(dadosJSON) && dadosJSON.length > 0) {
-            processarDadosExibicao(dadosJSON, descartadosTotal);
-            return;
-          }
-        }
-      } catch (e) {
-        console.warn("Erro ao carregar licitacoes.json", e);
-      }
-    }
-
-    function processarDadosExibicao(lista, descartadosSet = new Set()) {
-      const dadosTratados = (Array.isArray(lista[0]) && Array.isArray(lista[0])) ? lista[0] : lista;
-
-      licitacoesData = dadosTratados
-        .map((item, index) => {
-          const numValor = typeof item.valor === 'number' ? item.valor : parseValorNumerico(item.valor);
-          const textoObjeto = item.objeto || item.descricao || item.titulo || "Licitação de Engenharia";
-          const linkPNCP = item.link_edital || item.editalUrl || item.link_pncp || "https://pncp.gov.br";
-
-          return {
-            id: item.id || `LIC-${index + 1}`,
-            cidade: String(item.cidade || "SAO PAULO").toUpperCase(),
-            orgao: item.orgao || "ÓRGÃO NÃO INFORMADO",
-            titulo: textoObjeto.length > 110 ? (textoObjeto.substring(0, 110) + "...") : textoObjeto,
-            descricao: textoObjeto,
-            valor: numValor,
-            valorFormatado: numValor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
-            editalUrl: linkPNCP,
-            pdfUrl: item.pdfUrl || linkPNCP, prazo: item.data_fim || item.data_abertura || item.prazo || "", categoria: item.categoria || ""
-          };
-        })
-        .filter(item => !descartadosSet.has(item.id));
-
-      atualizarContadores();
-      renderCards();
-    }
-
-    function atualizarContadores() {
-      const total = licitacoesData.length;
-      let valorTotalSoma = 0;
-      
-      licitacoesData.forEach(item => {
-        valorTotalSoma += item.valor;
-      });
-
-      document.getElementById("metric-valor-total").innerText = valorTotalSoma.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-      document.getElementById("metric-total").innerText = total;
-      document.getElementById("metric-aprovadas").innerText = total;
-      
-      document.getElementById("count-all").innerText = total;
-      document.getElementById("count-aberta").innerText = total;
-      document.getElementById("count-a-abrir").innerText = 0;
-      document.getElementById("count-finalizadas").innerText = 0;
-      document.getElementById("count-ganhas").innerText = 0;
-    }
-
-    function renderCards() {
-      const container = document.getElementById("cards-container");
-      if (!container) return;
-      container.innerHTML = "";
-
-      const filtered = licitacoesData.filter(item => {
-        const query = currentSearchQuery.trim();
-        const normalizarTexto = (texto) => String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
-        const matchesCity = currentFilterCity === "ALL" || normalizarTexto(item.cidade).includes(normalizarTexto(currentFilterCity));
-        const matchesSearch = query === "" || item.titulo.toLowerCase().includes(query) || item.orgao.toLowerCase().includes(query);
-        return matchesCity && matchesSearch;
-      });
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="text-center py-10 text-slate-500 font-medium">Nenhuma licitação encontrada.</div>`;
-        return;
-      }
-
-      filtered.forEach(item => {
-        const card = document.createElement("div");
-        card.className = "glass-card rounded-2xl p-5 border border-slate-800 hover:border-slate-700 transition cursor-pointer group shadow-md";
-        card.onclick = () => openModal(item);
-
-        card.innerHTML = `
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div class="space-y-2 flex-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border bg-emerald-500/20 text-emerald-400 border-emerald-500/30">🟢 DISPUTA ABERTA</span>
-                <span class="text-xs text-slate-400 font-medium flex items-center gap-1"><i class="fa-solid fa-location-dot text-orange-500 text-[11px]"></i> ${item.cidade}</span>
-              </div>
-              <h3 class="text-base font-bold text-white group-hover:text-orange-400 transition">${item.titulo}</h3>
-              <p class="text-xs text-slate-400 flex items-center gap-1"><i class="fa-solid fa-building-columns text-slate-500 text-[11px]"></i> ${item.orgao}</p>
-            </div>
-            <div class="flex md:flex-col items-center md:items-end justify-between border-t md:border-t-0 border-slate-800/80 pt-3 md:pt-0">
-              <div class="text-left md:text-right">
-                <span class="text-[10px] text-slate-500 font-semibold block uppercase">Valor Estimado</span>
-                <span class="text-lg font-extrabold text-emerald-400 tracking-tight">${item.valorFormatado}</span>
-              </div>
-              <div class="flex flex-wrap items-center justify-end gap-2 mt-2">
-                <button onclick="event.stopPropagation(); excluirCardPermanente('${item.id}')" title="Descartar / Excluir este edital" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-400 hover:text-white border border-slate-700 hover:border-rose-500 font-bold text-xs transition flex items-center gap-1 shadow-md">
-                  <i class="fa-solid fa-trash-can"></i>
-                </button>
-                <button onclick="event.stopPropagation(); abrirCockpitParaItem('${item.id}', '${item.orgao.replace(/'/g, "\\'")}', '${item.valorFormatado}', '${item.editalUrl}')" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs transition flex items-center gap-1 shadow-md">
-                  <i class="fa-solid fa-gauge-high"></i> <span>Ao Vivo</span>
-                </button>
-                <button onclick="event.stopPropagation(); abrirModalAgendamento('${item.descricao.replace(/'/g, "\\'")}', '${item.valorFormatado}')" class="px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs transition flex items-center gap-1 shadow-md">
-                  <span>🎯 Disputar</span></button><button onclick="event.stopPropagation(); abrirResumoEdital('${item.id}', 'doc')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-lg transition-all active:scale-95">📄 Proposta Comercial</button><button onclick="event.stopPropagation(); abrirResumoEdital('${item.id}', 'sheet')" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-lg transition-all active:scale-95">📊 Planilha de Precificação
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
-        container.appendChild(card);
-      });
-    }
-
-    function openModal(item) {
-      activeItem = item;
-      document.getElementById("modal-title").innerText = item.titulo;
-      document.getElementById("modal-orgao").innerText = item.orgao;
-      document.getElementById("modal-cidade").innerText = item.cidade;
-      document.getElementById("modal-valor").innerText = item.valorFormatado;
-      document.getElementById("modal-desc").innerText = item.descricao;
-
-      const statusBadge = document.getElementById("pdf-status-badge");
-      const boxResultado = document.getElementById("resultado-analise-pdf");
-      const fileInput = document.getElementById("input-pdf-edital");
-      if (statusBadge) statusBadge.innerText = "Aguardando PDF";
-      if (boxResultado) {
-        boxResultado.classList.add("hidden");
-        boxResultado.innerText = "";
-      }
-      if (fileInput) fileInput.value = "";
-      
-      const linkEditalEl = document.getElementById("modal-link-edital");
-      if (linkEditalEl) {
-        linkEditalEl.href = item.editalUrl || "#";
-        linkEditalEl.target = "_blank";
-      }
-
-      const btnPdfEl = document.getElementById("modal-btn-pdf");
-      if (btnPdfEl) {
-        btnPdfEl.href = item.pdfUrl || item.editalUrl || "#";
-        btnPdfEl.target = "_blank";
-      }
-
-      const queryParams = new URLSearchParams({
-        orgao: item.orgao || "",
-        objeto: item.descricao || "",
-        valor: item.valorFormatado || "",
-        pncp: item.editalUrl || ""
-      });
-
-      const linkDoc = document.getElementById("modal-link-doc");
-      if (linkDoc) {
-        linkDoc.href = APPS_SCRIPT_URL + "?" + queryParams.toString() + "&tipo=doc";
-        linkDoc.target = "_blank";
-      }
-
-      const linkSheet = document.getElementById("modal-link-sheet");
-      if (linkSheet) {
-        linkSheet.href = APPS_SCRIPT_URL + "?" + queryParams.toString() + "&tipo=sheet";
-        linkSheet.target = "_blank";
-      }
-
-      const linkCotacao = document.getElementById("modal-link-cotacao");
-      if (linkCotacao) {
-        linkCotacao.href = APPS_SCRIPT_URL + "?" + queryParams.toString() + "&tipo=cotacao";
-        linkCotacao.target = "_blank";
-        linkCotacao.onclick = function() {
-          alert("🚀 Automação de Suprimentos Disparada!\n\n1. O Google Doc Neutro V2 foi gerado.\n2. A Planilha BDI foi atualizada.\n3. O rascunho de e-mail foi criado no Gmail.");
-        };
-      }
-
-      document.getElementById("modal-details").classList.remove("hidden");
-    }
-
-    function closeModal() {
-      document.getElementById("modal-details").classList.add("hidden");
-    }
-
-    function editarLicitação() {
-      const novoTexto = prompt("Editar resumo executivo do escopo:", activeItem ? activeItem.descricao : "");
-      if (novoTexto !== null && novoTexto.trim() !== "") {
-        if (activeItem) activeItem.descricao = novoTexto;
-        document.getElementById("modal-desc").innerText = novoTexto;
-      }
-    }
-
-    function exibirChecklist() {
-      alert("⚡ RESUMO DE EXIGÊNCIAS / CHECK-LIST:\n\n• Vistoria: Não exigida previamente.\n• Habilitação: Certidões Negativas padrão + CREA/CFT.\n• Garantia: Isento.");
-    }
-
-    async function analisarPdfEditalGemini() {
-      const fileInput = document.getElementById("input-pdf-edital");
-      const statusBadge = document.getElementById("pdf-status-badge");
-      const boxResultado = document.getElementById("resultado-analise-pdf");
-      const btn = document.getElementById("btn-analisar-pdf");
-
-      if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
-        alert("Selecione primeiro um arquivo PDF do edital ou Termo de Referência.");
-        return;
-      }
-
-      const arquivo = fileInput.files[0];
-      const formData = new FormData();
-      formData.append("pdf", arquivo);
-      formData.append("licitacao_id", activeItem ? activeItem.id : "");
-      formData.append("orgao", activeItem ? activeItem.orgao : "");
-      formData.append("objeto", activeItem ? activeItem.descricao : "");
-      formData.append("empresa_abertura", "21/09/2026");
-
-      btn.disabled = true;
-      statusBadge.innerText = "Analisando...";
-      boxResultado.classList.remove("hidden");
-      boxResultado.innerText = "Enviando PDF para avaliação técnica da TM Engenharia...";
-
-      try {
-        const resp = await fetch("/api/analisar-pdf", {
-          method: "POST",
-          body: formData
-        });
-
-        if (!resp.ok) {
-          throw new Error(`Falha na resposta do servidor (${resp.status})`);
-        }
-
-        const data = await resp.json();
-        statusBadge.innerText = "Concluído";
-        boxResultado.innerText = data.parecer || "Parecer recebido sem conteúdo textual.";
-      } catch (err) {
-        statusBadge.innerText = "Backend Pendente";
-        boxResultado.innerText =
-          "Não foi possível concluir a análise agora (" +
-          err.message +
-          "). Verifique se a rota /api/analisar-pdf está ativa no seu backend com a chave da Gemini API.";
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    function abrirModalAgendamento(objeto, valorFormatado) {
-      document.getElementById('modalObjetoTexto').innerText = objeto || "Licitação de Engenharia";
-      if (valorFormatado) {
-        document.getElementById('inputStopLoss').value = valorFormatado;
-      }
-      document.getElementById('modalAgendamento').classList.remove('hidden');
-      document.getElementById('modalAgendamento').classList.add('flex');
-    }
-
-    function abrirModalAgendamentoDoModal() {
-      if (activeItem) {
-        closeModal();
-        abrirModalAgendamento(activeItem.descricao, activeItem.valorFormatado);
-      }
-    }
-
-    function fecharModalAgendamento() {
-      document.getElementById('modalAgendamento').classList.add('hidden');
-      document.getElementById('modalAgendamento').classList.remove('flex');
-    }
-
-    function confirmarEAtivarRobo() {
-      const dataHora = document.getElementById('inputDataHora').value;
-      const stopLoss = document.getElementById('inputStopLoss').value;
-      const estrategia = document.getElementById('selectEstrategia').value;
-      const autoAceite = document.getElementById('checkAutoAceite').checked;
-      const confirmar = document.getElementById('selectConfirmarEntrada').value;
-
-      if (confirmar === "NAO") {
-        fecharModalAgendamento();
-        alert("📌 Lembrete agendado com sucesso (Sem disputa automática).");
-        return;
-      }
-
-      if (activeItem) {
-        const configuracaoRobo = {
-          id: activeItem.id,
-          orgao: activeItem.orgao,
-          objeto: activeItem.descricao,
-          stopLoss: stopLoss,
-          dataHoraInicio: dataHora,
-          estrategia: estrategia,
-          autoAceite: autoAceite,
-          ativo: true,
-          timestamp: new Date().getTime()
-        };
-        localStorage.setItem('ROBO_ATIVO_' + activeItem.id, JSON.stringify(configuracaoRobo));
-
-        let agendamentos = [];
-        try {
-          agendamentos = JSON.parse(localStorage.getItem('agendamentos_tm') || '[]');
-        } catch(e) { agendamentos = []; }
-
-        const novaDisputa = {
-          id: activeItem.id,
-          link: activeItem.editalUrl || '',
-          orgao: activeItem.orgao,
-          objeto: activeItem.descricao,
-          valorTeto: stopLoss,
-          estrategia: estrategia,
-          autoAceite: autoAceite,
-          confirmarEntrada: "SIM",
-          dataHoraInicio: dataHora
-        };
-
-        agendamentos = agendamentos.filter(item => item.id !== activeItem.id && item.link !== activeItem.editalUrl);
-        agendamentos.push(novaDisputa);
-        localStorage.setItem('agendamentos_tm', JSON.stringify(agendamentos));
-      }
-
-      fecharModalAgendamento();
-      abrirCockpitParaItem(
-        activeItem ? activeItem.id : 'LIC-01',
-        activeItem ? activeItem.orgao : 'ÓRGÃO SELECIONADO',
-        stopLoss || (activeItem ? activeItem.valorFormatado : 'R$ 0,00'),
-        activeItem ? activeItem.editalUrl : 'https://compras.gov.br'
-      );
-      alert("🚀 Disputa Agendada e Robô Nuvem Ativado com Auto-Aceite Habilitado!");
-    }
-
-    function renderEstadoCockpitVazio() {
-      const pill = document.getElementById("cockpit-status-pill");
-      if (pill) {
-        pill.innerText = "AGUARDANDO";
-        pill.className = "px-2 py-0.2 text-[9px] bg-slate-700/60 text-slate-300 border border-slate-600/40 rounded-full font-extrabold";
-      }
-
-      const badgePos = document.getElementById("cockpit-badge-posicao");
-      if (badgePos) {
-        badgePos.innerText = "SEM DISPUTA ATIVA";
-        badgePos.className = "px-2.5 py-1 text-xs font-black uppercase rounded-lg bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1";
-      }
-
-      document.getElementById("cockpit-orgao-nome").innerHTML = `
-        <span>NENHUMA DISPUTA ATIVA</span>
-        <span class="text-[10px] text-slate-400 font-normal">AGUARDANDO SELEÇÃO</span>
-      `;
-      document.getElementById("cockpit-seu-lance").innerText = "R$ 0,00";
-      document.getElementById("cockpit-menor-lance").innerText = "R$ 0,00";
-      document.getElementById("cockpit-stop-loss").innerText = "R$ 0,00";
-      document.getElementById("btn-link-portal-backup").href = "https://compras.gov.br";
-    }
-
-    function abrirCockpitParaItem(id, orgaoNome, valorFormatado, linkEdital, abrirDrawer = true) {
-      const disputaAtiva = {
-        id: id || "LIC-01",
-        orgao: orgaoNome || "ÓRGÃO SELECIONADO",
-        valor: valorFormatado || "R$ 0,00",
-        linkEdital: linkEdital || "https://compras.gov.br",
-        atualizadoEm: new Date().toISOString()
-      };
-
-      localStorage.setItem(STORAGE_DISPUTA_ATIVA, JSON.stringify(disputaAtiva));
-
-      const pill = document.getElementById("cockpit-status-pill");
-      if (pill) {
-        pill.innerText = "AO VIVO";
-        pill.className = "px-2 py-0.2 text-[9px] bg-red-500/20 text-red-400 border border-red-500/30 rounded-full font-extrabold animate-pulse";
-      }
-
-      const badgePos = document.getElementById("cockpit-badge-posicao");
-      if (badgePos) {
-        badgePos.innerText = "🎯 EM MONITORAMENTO";
-        badgePos.className = "px-2.5 py-1 text-xs font-black uppercase rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center gap-1";
-      }
-
-      if (abrirDrawer) {
-        document.getElementById("drawer-cockpit").classList.remove("translate-x-full");
-      }
-
-      document.getElementById("cockpit-orgao-nome").innerHTML = `
-        <span>${disputaAtiva.orgao}</span>
-        <span class="text-[10px] text-slate-400 font-normal">ID: #${disputaAtiva.id}</span>
-      `;
-      document.getElementById("cockpit-seu-lance").innerText = disputaAtiva.valor;
-      document.getElementById("cockpit-menor-lance").innerText = disputaAtiva.valor;
-      document.getElementById("cockpit-stop-loss").innerText = disputaAtiva.valor;
-
-      const btnLinkPortal = document.getElementById("btn-link-portal-backup");
-      if (btnLinkPortal && disputaAtiva.linkEdital) {
-        btnLinkPortal.href = disputaAtiva.linkEdital;
-      }
-    }
-
-    function desistirDisputaAtual() {
-      const raw = localStorage.getItem(STORAGE_DISPUTA_ATIVA);
-      if (!raw) {
-        renderEstadoCockpitVazio();
-        alert("Não há nenhuma disputa ativa no momento.");
-        return;
-      }
-
-      let disputa = null;
-      try {
-        disputa = JSON.parse(raw);
-      } catch (e) {
-        localStorage.removeItem(STORAGE_DISPUTA_ATIVA);
-        renderEstadoCockpitVazio();
-        return;
-      }
-
-      const confirmar = confirm(
-        `Deseja realmente DESISTIR da disputa do órgão "${disputa.orgao}"? Ela será removida do monitoramento ativo.`
-      );
-      if (!confirmar) return;
-
-      if (disputa.id) {
-        localStorage.removeItem("ROBO_ATIVO_" + disputa.id);
-        try {
-          const agendamentos = JSON.parse(localStorage.getItem("agendamentos_tm") || "[]");
-          const filtrados = agendamentos.filter(item => item.id !== disputa.id);
-          localStorage.setItem("agendamentos_tm", JSON.stringify(filtrados));
-        } catch (e) {}
-      }
-
-      localStorage.removeItem(STORAGE_DISPUTA_ATIVA);
-      renderEstadoCockpitVazio();
-
-      const feed = document.getElementById("cockpit-feed-lances");
-      const hora = new Date().toLocaleTimeString('pt-BR');
-      const novoLog = document.createElement("div");
-      novoLog.className = "p-2.5 rounded-xl bg-rose-950/30 border border-rose-500/40 text-xs space-y-1";
-      novoLog.innerHTML = `
-        <div class="flex items-center justify-between text-[10px] text-slate-400">
-          <span class="font-bold text-rose-400">🛑 DISPUTA ENCERRADA / DESISTÊNCIA</span>
-          <span>${hora}</span>
-        </div>
-        <p class="text-slate-200 font-mono text-[11px]">Você desistiu da disputa "${disputa.orgao}". Painel limpo.</p>
-      `;
-      feed.insertBefore(novoLog, feed.children[1]);
-
-      document.getElementById("drawer-cockpit").classList.add("translate-x-full");
-      alert(`🛑 Disputa encerrada/desistida: ${disputa.orgao}.`);
-    }
-
-    function dispararLanceManualExpress(diferenca) {
-      const feed = document.getElementById("cockpit-feed-lances");
-      const hora = new Date().toLocaleTimeString('pt-BR');
-      
-      const novoLog = document.createElement("div");
-      novoLog.className = "p-2.5 rounded-xl bg-rose-950/40 border border-rose-500/50 text-xs space-y-1 animate-bounce";
-      novoLog.innerHTML = `
-        <div class="flex items-center justify-between text-[10px] text-slate-400">
-          <span class="font-bold text-rose-400">⚡ LANCE MANUAL FORÇADO PELO OPERADOR</span>
-          <span>${hora}</span>
-        </div>
-        <p class="text-slate-200 font-mono text-[11px]">Intervenção direta realizada: Lance reduzido em R$ ${Math.abs(diferenca).toFixed(2)} instantaneamente.</p>
-      `;
-      feed.insertBefore(novoLog, feed.children[1]);
-
-      alert(`⚡ LANCE MANUAL DE EMERGÊNCIA DISPARADO!\n\nFoi enviada uma retaliação forçada de R$ ${Math.abs(diferenca).toFixed(2)} abaixo do menor preço atual da sala.`);
-    }
-
-    function alterarEstrategiaAoVivo() {
-      const novaEstrategia = document.getElementById("select-estrategia-aovivo").value;
-      const tagModo = document.getElementById("cockpit-modo-ativo-tag");
-      const txtFase = document.getElementById("txt-fase-estrategia");
-      const feed = document.getElementById("cockpit-feed-lances");
-
-      const hora = new Date().toLocaleTimeString('pt-BR');
-      let mensagemFeed = "";
-
-      if (novaEstrategia === "SNIPER") {
-        tagModo.innerText = "SNIPER ATIVO";
-        tagModo.className = "text-[9px] font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40";
-        txtFase.innerText = "Sniper";
-        mensagemFeed = "🎯 ESTRATÉGIA RECONFIGURADA EM TEMPO REAL: Robô chaveado para MODO SNIPER (lance de cobertura nos 10s finais).";
-      } else if (novaEstrategia === "CONTINUO") {
-        tagModo.innerText = "MODO CONTÍNUO";
-        tagModo.className = "text-[9px] font-extrabold px-2 py-0.5 rounded bg-orange-500/20 text-orange-400 border border-orange-500/40";
-        txtFase.innerText = "Contínuo";
-        mensagemFeed = "⚡ ESTRATÉGIA RECONFIGURADA EM TEMPO REAL: Robô chaveado para MODO CONTÍNUO (cobertura imediata a cada lance).";
-      } else {
-        tagModo.innerText = "CONSERVADOR";
-        tagModo.className = "text-[9px] font-extrabold px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/40";
-        txtFase.innerText = "Conservador";
-        mensagemFeed = "🛡️ ESTRATÉGIA RECONFIGURADA EM TEMPO REAL: Robô chaveado para MODO CONSERVADOR (preservação de margem P26).";
-      }
-
-      const novoLog = document.createElement("div");
-      novoLog.className = "p-2.5 rounded-xl bg-amber-950/30 border border-amber-500/40 text-xs space-y-1 animate-pulse";
-      novoLog.innerHTML = `
-        <div class="flex items-center justify-between text-[10px] text-slate-400">
-          <span class="font-bold text-amber-400">⚙️ ESTRATÉGIA ALTERADA PELO OPERADOR</span>
-          <span>${hora}</span>
-        </div>
-        <p class="text-slate-200 font-mono text-[11px]">${mensagemFeed}</p>
-      `;
-      feed.insertBefore(novoLog, feed.children[1]);
-
-      alert(`✅ Estratégia alterada com sucesso para: ${novaEstrategia}!`);
-    }
-
-    function togglePausaRobo() {
-      roboPausado = !roboPausado;
-      const btn = document.getElementById("btn-pausar-robo");
-      if (roboPausado) {
-        btn.innerHTML = `<i class="fa-solid fa-play"></i> <span>Retomar Robô Automático</span>`;
-        btn.className = "flex-1 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/40 text-xs font-bold transition flex items-center justify-center gap-1.5";
-        alert("⏸️ Robô de Disputa Pausado! O controle está totalmente manual agora.");
-      } else {
-        btn.innerHTML = `<i class="fa-solid fa-pause"></i> <span>Pausar Robô (Assumir Manual)</span>`;
-        btn.className = "flex-1 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/40 text-xs font-bold transition flex items-center justify-center gap-1.5";
-        alert("▶️ Robô de Disputa Retomado!");
-      }
-    }
-
-    function ajustarStopLossAoVivo() {
-      const novoValor = prompt("Digite o novo valor do limite Stop-Loss (P26):", document.getElementById("cockpit-stop-loss").innerText);
-      if (novoValor) {
-        document.getElementById("cockpit-stop-loss").innerText = novoValor;
-        alert("✅ Novo limitador de Stop-Loss salvo e enviado ao Robô!");
-      }
-    }
-
-    document.addEventListener("DOMContentLoaded", () => {
-      carregarLicitacoes();
-
-      const salvaDisputa = localStorage.getItem(STORAGE_DISPUTA_ATIVA);
-      if (salvaDisputa) {
-        try {
-          const d = JSON.parse(salvaDisputa);
-          abrirCockpitParaItem(d.id, d.orgao, d.valor, d.linkEdital, false);
-        } catch (e) {
-          renderEstadoCockpitVazio();
-        }
-      } else {
-        renderEstadoCockpitVazio();
-      }
-
-      document.getElementById("search-input").addEventListener("input", (e) => {
-        currentSearchQuery = e.target.value.toLowerCase();
-        renderCards();
-      });
-
-      document.getElementById("city-filter").addEventListener("change", (e) => {
-        currentFilterCity = e.target.value;
-        renderCards();
-      });
-
-      const drawerCockpit = document.getElementById("drawer-cockpit");
-      document.getElementById("btn-toggle-cockpit").onclick = () => drawerCockpit.classList.remove("translate-x-full");
-      document.getElementById("btn-close-cockpit").onclick = () => drawerCockpit.classList.add("translate-x-full");
-
-      const drawerChat = document.getElementById("drawer-chat");
-      document.getElementById("btn-toggle-chat").onclick = () => drawerChat.classList.remove("translate-x-full");
-      document.getElementById("btn-close-chat").onclick = () => drawerChat.classList.add("translate-x-full");
-      
-      document.getElementById("modal-close-btn").onclick = closeModal;
-    });
-  </script>
+  }catch(e){
+    if(novaAba) novaAba.close();
+    alert("Erro ao chamar o Apps Script: "+e.message+". Use o botão Copiar modelo oficial como alternativa.");
+  }finally{ btn.disabled=false; btn.textContent=textoOriginal; }
+}
+function urlArquivosPncp(item){
+  const m = String(item.linkEdital||"").match(/editais\/(\d{14})\/(\d{4})\/(\d+)/);
+  if(m) return "https://pncp.gov.br/pncp-api/v1/orgaos/"+m[1]+"/compras/"+m[2]+"/"+m[3]+"/arquivos";
+  const id = String(item.id||"").match(/(\d{14})\D+(\d{4})\D+(\d+)\s*$/);
+  if(id) return "https://pncp.gov.br/pncp-api/v1/orgaos/"+id[1]+"/compras/"+id[2]+"/"+id[3]+"/arquivos";
+  return "";
+}
+async function abrirDocumentos(item){
+  const api = urlArquivosPncp(item);
+  abrirModal('<div class="modal-head"><div><h2>Documentos do edital</h2><p>'+escaparHtml(item.orgao)+' · '+escaparHtml(item.cidade)+'</p></div>'
+    +'<button class="fechar" id="modal-fechar" type="button" aria-label="Fechar">✕</button></div>'
+    +'<div id="docs-lista"><p style="color:var(--muted)">Buscando documentos no PNCP…</p></div>');
+  const caixa=$("docs-lista");
+  const fallback = '<p style="color:var(--muted);margin-bottom:12px">Não foi possível listar os documentos aqui. Abra o edital no PNCP para acessá-los.</p>'
+    +(item.linkEdital?'<a class="btn btn-proposta" href="'+escaparHtml(item.linkEdital)+'" target="_blank" rel="noopener">Abrir edital no PNCP</a>':'');
+  if(!api){caixa.innerHTML=fallback;return;}
+  try{
+    const r=await fetch(api,{headers:{"Accept":"application/json"}});
+    if(!r.ok) throw new Error("PNCP respondeu "+r.status);
+    const docs=await r.json();
+    if(!Array.isArray(docs)||!docs.length){caixa.innerHTML='<p style="color:var(--muted)">Nenhum documento publicado para este edital no PNCP.</p>';return;}
+    caixa.innerHTML=docs.map((d)=>{
+      const titulo=d.titulo||d.nome||"Documento do edital";
+      const tipo=[d.tipoDocumentoNome,d.statusAtivo===false?"inativo":""].filter(Boolean).join(" · ");
+      const url=d.url||"";
+      return '<div class="doc"><div><b>'+escaparHtml(titulo)+'</b>'+(tipo?'<span>'+escaparHtml(tipo)+'</span>':'')+'</div>'
+        +(url?'<a href="'+escaparHtml(url)+'" target="_blank" rel="noopener">Abrir</a>':'')+'</div>';
+    }).join("");
+  }catch(e){ caixa.innerHTML=fallback; }
+}
+$("lista").addEventListener("click",(e)=>{
+  const btn=e.target.closest("[data-acao]");
+  if(!btn) return;
+  const item=licitacoesData.find((i)=>i.id===btn.dataset.id);
+  if(!item){alert("Edital não encontrado na lista atual.");return;}
+  if(btn.dataset.acao==="documentos") abrirDocumentos(item);
+  else abrirResumo(item,btn.dataset.acao);
+});
+["busca","filtro-cidade","ordenar"].forEach((id)=>$(id).addEventListener("input",render));
+carregar();
+</script>
 </body>
 </html>
