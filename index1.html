@@ -150,7 +150,7 @@ function parseValor(v){
   const n = s.includes(",") ? Number(s.replace(/\./g,"").replace(",",".")) : Number(s);
   return isFinite(n) ? n : 0;
 }
-function formatarMoeda(v){return parseValor(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});}
+function formatarMoeda(v){const n=parseValor(v);return n>0?n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}):"Não informado";}
 function parsePrazo(v){
   if(!v) return null;
   const s = String(v).trim();
@@ -262,7 +262,7 @@ function cardHtml(item){
     +'<div class="card-top"><span class="chip chip-cidade">📍 '+escaparHtml(item.cidade)+'</span><span class="chip '+st.classe+'">'+escaparHtml(st.rotulo)+'</span></div>'
     +(item.categoria?'<div><span class="chip chip-cat">'+escaparHtml(item.categoria)+'</span></div>':'')
     +'<div><p class="orgao">'+escaparHtml(item.orgao)+'</p><h2 class="objeto" title="'+escaparHtml(item.objeto)+'">'+escaparHtml(item.objeto)+'</h2></div>'
-    +'<div class="meta"><div><small>Valor estimado</small><p class="valor"><em>R$</em> '+escaparHtml(formatarMoeda(item.valor).replace(/^R\$\s*/,""))+'</p></div>'
+    +'<div class="meta"><div><small>Valor estimado</small><p class="valor">'+escaparHtml(formatarMoeda(item.valor))+'</p></div>'
     +'<div><small>Prazo final</small><p class="prazo">'+escaparHtml(formatarPrazo(item.prazo))+(st.relativo?'<span>'+escaparHtml(st.relativo)+'</span>':'')+'</p></div></div>'
     +(item.id?'<p class="idpncp">ID PNCP: '+escaparHtml(item.id)+'</p>':'')
     +'<div class="acoes">'
