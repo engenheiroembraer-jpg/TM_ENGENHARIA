@@ -19,7 +19,7 @@ except ImportError:
 
 BASE_DIR = Path(__file__).resolve().parent
 ARQUIVO_JSON = BASE_DIR / "licitacoes.json"
-ARQUIVO_DESCARTADOS = BASE_DIR / "descartados.json"
+ARQUIVO_DESCARTADOS = BASE_DIR / "descartados.json"; ARQUIVO_CANCELADOS = BASE_DIR / "cancelados.json"; carregar_ids_cancelados = lambda: {str(i.get("id")) for i in (json.loads(ARQUIVO_CANCELADOS.read_text(encoding="utf-8")) if ARQUIVO_CANCELADOS.exists() else []) if isinstance(i, dict) and i.get("id")} | {i for i in (json.loads(ARQUIVO_CANCELADOS.read_text(encoding="utf-8")) if ARQUIVO_CANCELADOS.exists() else []) if isinstance(i, str)}
 
 URL_PNCP = "https://pncp.gov.br"
 URL_QUERIDO_DIARIO = "https://api.queridodiario.ok.org.br/gazettes"
@@ -437,7 +437,7 @@ def edital_esta_aberto(edital: dict) -> tuple[bool, str]:
 
 def carregar_historico_e_ids() -> tuple[list[dict], set[str]]:
     historico = []
-    ids_conhecidos = set()
+    ids_conhecidos = carregar_ids_cancelados()
 
     if ARQUIVO_DESCARTADOS.exists():
         try:
@@ -458,10 +458,10 @@ def carregar_historico_e_ids() -> tuple[list[dict], set[str]]:
 
 
 def faxinar_base_json() -> int:
-    ids_descartados = set()
+    ids_descartados = carregar_ids_cancelados()
     if ARQUIVO_DESCARTADOS.exists():
         try:
-            ids_descartados = set(json.loads(ARQUIVO_DESCARTADOS.read_text(encoding="utf-8")))
+            ids_descartados.update(json.loads(ARQUIVO_DESCARTADOS.read_text(encoding="utf-8")))
         except Exception:
             pass
 
