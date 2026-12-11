@@ -2,7 +2,7 @@
   "name": "TM Engenharia - Gestão & Oportunidades",
   "short_name": "TM Engenharia",
   "description": "Painel Filé Mignon de Oportunidades e Automação de Licitações",
-  "start_url": "./index.html",
+  "start_url": "/", "scope": "/",
   "display": "standalone",
   "background_color": "#0b1120",
   "theme_color": "#0f172a",
