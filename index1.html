@@ -675,13 +675,13 @@
     async function carregarLicitacoes() {
       let descartadosServidor = [];
       try {
-        const resDesc = await fetch("descartados.json?t=" + new Date().getTime());
+        const resDesc = await fetch("descartados.json?t=" + new Date().getTime()); /* Blocklist persistente cancelados.json: some para todos */ try { const resCanc = await fetch("cancelados.json?t=" + new Date().getTime()); if (resCanc.ok) { const dadosCanc = await resCanc.json(); var canceladosServidor = (Array.isArray(dadosCanc) ? dadosCanc : []).map(item => typeof item === "string" ? item : (item && item.id)).filter(Boolean); } } catch (eCanc) {}
         if (resDesc.ok) {
           descartadosServidor = await resDesc.json();
         }
       } catch (e) {}
 
-      const descartadosTotal = new Set([...obterIdsDescartadosLocal(), ...(Array.isArray(descartadosServidor) ? descartadosServidor : [])]);
+      const descartadosTotal = new Set([...obterIdsDescartadosLocal(), ...(typeof canceladosServidor !== "undefined" ? canceladosServidor : []), ...(Array.isArray(descartadosServidor) ? descartadosServidor : [])]);
 
       try {
         const res = await fetch("licitacoes.json?t=" + new Date().getTime());
