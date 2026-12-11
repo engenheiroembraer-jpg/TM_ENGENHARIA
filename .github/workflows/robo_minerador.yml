@@ -32,7 +32,7 @@ jobs:
       - name: Executar Robô Scraper PNCP (TM Engenharia)
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-        run: python robo_licitacoes_sjc_7.py
+        run: python robo_licitacoes_sjc_8.py
 
       - name: Salvar e Enviar Dados Atualizados (licitacoes.json)
         env:
