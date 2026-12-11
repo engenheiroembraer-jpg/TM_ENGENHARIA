@@ -603,7 +603,8 @@
     let currentFilterCity = "ALL";
     let currentSearchQuery = "";
     let activeItem = null;
-    let roboPausado = false;
+    let roboPausado = false; const MODELO_PROPOSTA_URL = "https://docs.google.com/document/d/1lugNZTsPD4Iqg1uHsA2AwobFL-y18Wc-Nkenc9iVBa4/copy"; const MODELO_PRECIFICACAO_URL = "https://docs.google.com/spreadsheets/d/1ZJEP9hf_7Hks6vw-paZJYofx8T06xExa/copy"; function escaparHtmlEdital(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");} function formatarPrazoEdital(p){if(!p)return "Não informado"; const d=new Date(p); return isNaN(d.getTime())?String(p):d.toLocaleString("pt-BR");} function copiarResumoEdital(){const t=document.getElementById("resumo-edital-texto"); if(!t)return; t.focus(); t.select(); const ok=()=>alert("Resumo do edital copiado! Cole no modelo."); if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t.value).then(ok).catch(()=>{try{document.execCommand("copy");}catch(e){} ok();});}else{try{document.execCommand("copy");}catch(e){} ok();}} function abrirResumoEdital(id,tipo){const item=(licitacoesData||[]).find(i=>String(i.id)===String(id)); if(!item){alert("Edital não encontrado na lista atual."); return;} const titulo=tipo==="sheet"?"Planilha de Precificação":"Proposta Comercial"; const modeloUrl=tipo==="sheet"?MODELO_PRECIFICACAO_URL:MODELO_PROPOSTA_URL; const prazoFmt=formatarPrazoEdital(item.prazo); const resumo=[titulo+" — TM Engenharia","Órgão: "+(item.orgao||""),"Objeto: "+(item.descricao||item.titulo||""),"Valor estimado: "+(item.valorFormatado||item.valor||""),"Cidade: "+(item.cidade||""),"Prazo/Data: "+prazoFmt,"ID do edital: "+item.id,"Link PNCP: "+(item.editalUrl||"")].join("
+"); const appsUrl=APPS_SCRIPT_URL+"?orgao="+encodeURIComponent(item.orgao||"")+"&objeto="+encodeURIComponent(item.descricao||item.titulo||"")+"&valor="+encodeURIComponent(item.valor||"")+"&pncp="+encodeURIComponent(item.editalUrl||"")+"&cidade="+encodeURIComponent(item.cidade||"")+"&prazo="+encodeURIComponent(item.prazo||"")+"&id="+encodeURIComponent(item.id)+"&tipo="+encodeURIComponent(tipo); const antigo=document.getElementById("modal-resumo-edital"); if(antigo)antigo.remove(); const overlay=document.createElement("div"); overlay.id="modal-resumo-edital"; overlay.className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center bg-black/70 p-3"; overlay.setAttribute("onclick","if(event.target===this)this.remove()"); overlay.innerHTML='<div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-4 shadow-2xl max-h-[92vh] overflow-y-auto"><div class="flex items-start justify-between gap-3"><div><h3 class="text-lg font-extrabold text-white">'+escaparHtmlEdital(titulo)+'</h3><p class="text-xs text-slate-400">Dados do edital prontos para proposta e precificação. O resumo já foi copiado (se o navegador permitiu).</p></div><button onclick="document.getElementById(\'modal-resumo-edital\').remove()" class="text-slate-300 hover:text-white text-xl leading-none px-2">×</button></div><div class="mt-3 space-y-1 text-sm text-slate-200"><p><strong>Órgão:</strong> '+escaparHtmlEdital(item.orgao)+'</p><p><strong>Objeto:</strong> '+escaparHtmlEdital(item.descricao||item.titulo)+'</p><p><strong>Valor estimado:</strong> '+escaparHtmlEdital(item.valorFormatado||item.valor)+'</p><p><strong>Cidade:</strong> '+escaparHtmlEdital(item.cidade)+'</p><p><strong>Prazo/Data:</strong> '+escaparHtmlEdital(prazoFmt)+'</p></div><textarea id="resumo-edital-texto" readonly rows="9" class="mt-3 w-full rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm p-3">'+escaparHtmlEdital(resumo)+'</textarea><div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2"><a href="'+escaparHtmlEdital(appsUrl)+'" target="_blank" rel="noopener" class="text-center rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-3 text-sm">Gerar preenchido (Apps Script)</a><a href="'+escaparHtmlEdital(modeloUrl)+'" target="_blank" rel="noopener" class="text-center rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-3 text-sm">Copiar modelo oficial</a><button onclick="copiarResumoEdital()" class="rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-3 text-sm">Copiar resumo</button><a href="'+escaparHtmlEdital(item.editalUrl||"#")+'" target="_blank" rel="noopener" class="text-center rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold px-4 py-3 text-sm">Abrir no PNCP</a></div></div>'; document.body.appendChild(overlay); if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(resumo).catch(()=>{});}}
 
     function obterIdsDescartadosLocal() {
       try {
@@ -715,7 +716,7 @@
             valor: numValor,
             valorFormatado: numValor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
             editalUrl: linkPNCP,
-            pdfUrl: item.pdfUrl || linkPNCP
+            pdfUrl: item.pdfUrl || linkPNCP, prazo: item.data_fim || item.data_abertura || item.prazo || "", categoria: item.categoria || ""
           };
         })
         .filter(item => !descartadosSet.has(item.id));
@@ -781,7 +782,7 @@
                 <span class="text-[10px] text-slate-500 font-semibold block uppercase">Valor Estimado</span>
                 <span class="text-lg font-extrabold text-emerald-400 tracking-tight">${item.valorFormatado}</span>
               </div>
-              <div class="flex items-center gap-2 mt-2">
+              <div class="flex flex-wrap items-center justify-end gap-2 mt-2">
                 <button onclick="event.stopPropagation(); excluirCardPermanente('${item.id}')" title="Descartar / Excluir este edital" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-400 hover:text-white border border-slate-700 hover:border-rose-500 font-bold text-xs transition flex items-center gap-1 shadow-md">
                   <i class="fa-solid fa-trash-can"></i>
                 </button>
@@ -789,7 +790,7 @@
                   <i class="fa-solid fa-gauge-high"></i> <span>Ao Vivo</span>
                 </button>
                 <button onclick="event.stopPropagation(); abrirModalAgendamento('${item.descricao.replace(/'/g, "\\'")}', '${item.valorFormatado}')" class="px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs transition flex items-center gap-1 shadow-md">
-                  <span>🎯 Disputar</span>
+                  <span>🎯 Disputar</span></button><button onclick="event.stopPropagation(); abrirResumoEdital('${item.id}', 'doc')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-lg transition-all active:scale-95">📄 Proposta Comercial</button><button onclick="event.stopPropagation(); abrirResumoEdital('${item.id}', 'sheet')" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-lg transition-all active:scale-95">📊 Planilha de Precificação
                 </button>
               </div>
             </div>
