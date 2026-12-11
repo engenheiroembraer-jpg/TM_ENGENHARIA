@@ -1,34 +1,3 @@
-"""
-ROBÔ DE LICITAÇÕES TM ENGENHARIA — v8 (CORRIGIDO, 10/12/2026)
-Base: robo_licitacoes_sjc_7.py (828 linhas, branch main do GitHub).
-NÃO commitar segredos. NÃO é robô de lance automático: ele só varre e alerta.
-Lance continua manual, pelo Tales, com login gov.br — Lei 14.133/2021.
-
-O QUE MUDOU NA v8 (ver README-ROBO-V8.md):
- 1. PNCP: modalidades 8, 6, 4, 5 e 7 via /contratacoes/proposta (já era assim na v7
-    — a v8 documenta e mantém isso, e acrescenta fallback /contratacoes/publicacao
-    quando a proposta devolve 204/erro). Janelas 5/15/60 dias (8 e 6 usam as 3;
-    4, 5 e 7 só 60 dias), UF SP. Oportunidades fora do PNCP (portais municipais
-    próprios, ex.: Espírito Santo do Pinhal Dispensa 227/2026) NÃO aparecem no
-    PNCP — por isso a varredura do Muse também cobre portais municipais.
- 2. NOVO: flag REVISAR_TR — objeto que menciona CAT / atestado de capacidade
-    técnica / INMETRO / teste hidrostático / subcontratação proibida NUNCA é
-    marcado VIÁVEL automaticamente. TM NÃO TEM CAT (empresa constituída em
-    21/09/2026, ~3 meses; Lei 14.133/2021). É preciso ler o TR antes de entrar.
- 3. Saída licitacoes.json agora traz, ALÉM dos campos legados, os campos que o
-    cockpit (index1.html) espera: numero, titulo, valor_estimado, data_sessao,
-    orgao_nome, uf, municipio, link_pncp, classificacao, status, pontuacao, motivo.
- 4. Segredos removidos do código: Telegram token/chat ID e URL do Apps Script
-    agora SÓ via variáveis de ambiente / GitHub Secrets. Sem valores no código.
- 5. DRY-RUN: TM_DRY_RUN=1 desliga Telegram e Sheets (teste sem disparar alerta).
- 6. Correção de robustez: enviar_telegram/enviar_planilha não disparam sem
-    credencial configurada; faxinar_base_json entende os campos novos e legados.
-
-O QUE FICOU IGUAL: CIDADES_ALVO_SP/CIDADES_ESCOPO, MUNICIPIOS_IBGE, categorias,
-bloqueios, exceções, pontuação base, teto R$ 150.000, Querido Diário (15 dias),
-deduplicação por id, StopLossManager, selos por faixa de valor.
-"""
-
 import os
 import re
 import time
