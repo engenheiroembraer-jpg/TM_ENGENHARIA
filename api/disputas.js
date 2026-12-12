@@ -11,6 +11,24 @@ function numero(v) {
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
+function limparAnalise(a) {
+  if (!a || typeof a !== "object" || !a.id) return null;
+  return {
+    id: texto(a.id, 120),
+    orgao: texto(a.orgao, 300),
+    objeto: texto(a.objeto, 2000),
+    cidade: texto(a.cidade, 160),
+    categoria: texto(a.categoria, 300),
+    valorEstimado: numero(a.valorEstimado),
+    prazoCadastro: texto(a.prazoCadastro, 80),
+    linkEdital: texto(a.linkEdital, 600),
+    status: a.status === "pronta" ? "pronta" : "solicitada",
+    resumo: texto(a.resumo, 6000),
+    solicitadaEm: texto(a.solicitadaEm, 80) || new Date().toISOString(),
+    concluidaEm: texto(a.concluidaEm, 80),
+  };
+}
+
 function limparDisputa(d) {
   if (!d || typeof d !== "object" || !d.id) return null;
   return {
@@ -35,7 +53,7 @@ async function lerEstado() {
   try {
     const resultado = await get(ARQUIVO, { access: "private" });
     if (!resultado || resultado.statusCode !== 200 || !resultado.stream) {
-      return { disputas: [], excluidos: [] };
+      return { disputas: [], excluidos: [], analises: [] };
     }
     const bruto = await new Response(resultado.stream).text();
     const estado = JSON.parse(bruto || "{}");
@@ -53,10 +71,13 @@ async function lerEstado() {
               excluidoEm: texto(x.excluidoEm, 80) || new Date().toISOString(),
             }))
         : [],
+      analises: Array.isArray(estado.analises)
+        ? estado.analises.map(limparAnalise).filter(Boolean)
+        : [],
     };
   } catch (e) {
     if (e && (e.name === "BlobNotFoundError" || /not found/i.test(String(e.message || e)))) {
-      return { disputas: [], excluidos: [] };
+      return { disputas: [], excluidos: [], analises: [] };
     }
     throw e;
   }
@@ -66,6 +87,7 @@ async function salvarEstado(estado) {
   const limpo = {
     disputas: estado.disputas.map(limparDisputa).filter(Boolean),
     excluidos: estado.excluidos,
+    analises: (estado.analises || []).map(limparAnalise).filter(Boolean),
     atualizadoEm: new Date().toISOString(),
   };
   await put(ARQUIVO, JSON.stringify(limpo), {
@@ -123,8 +145,8 @@ export default async function handler(req, res) {
     const id = texto(corpo.id || corpo.disputa?.id, 120);
     if (!id) return res.status(400).json({ ok: false, erro: "Edital não informado." });
 
-    const acoesFamilia = ["aceitar", "cancelar", "reativar", "arquivar"];
-    const acoesMatriz = ["excluir", "restaurar"];
+    const acoesFamilia = ["aceitar", "cancelar", "reativar", "arquivar", "solicitar_analise"];
+    const acoesMatriz = ["excluir", "restaurar", "concluir_analise"];
     if (acoesFamilia.includes(acao) && !ehFamilia && !ehMatriz) {
       return res.status(401).json({ ok: false, erro: "PIN da família incorreto." });
     }
@@ -170,6 +192,19 @@ export default async function handler(req, res) {
           excluidoEm: new Date().toISOString(),
         });
       }
+    } else if (acao === "solicitar_analise") {
+      const analise = limparAnalise(corpo.analise);
+      if (!analise) return res.status(400).json({ ok: false, erro: "Edital não informado." });
+      analise.status = "solicitada";
+      analise.resumo = "";
+      analise.concluidaEm = "";
+      estado.analises = [analise, ...(estado.analises || []).filter((a) => a.id !== id)];
+    } else if (acao === "concluir_analise") {
+      const analise = (estado.analises || []).find((a) => a.id === id);
+      if (!analise) return res.status(404).json({ ok: false, erro: "Análise não encontrada." });
+      analise.status = "pronta";
+      analise.resumo = texto(corpo.resumo, 6000);
+      analise.concluidaEm = new Date().toISOString();
     } else if (acao === "restaurar") {
       estado.excluidos = estado.excluidos.filter((x) => x.id !== id);
     }

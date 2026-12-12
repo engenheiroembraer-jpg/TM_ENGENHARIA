@@ -112,6 +112,12 @@ button{font:inherit;cursor:pointer}
 .btn-disputar-marcado{grid-column:1/-1;background:var(--green);color:#fff}
 .btn-disputar-marcado:hover{background:#166534}
 .btn-disputar-cancelada{grid-column:1/-1;background:#fff7ed;color:var(--amber);border-color:#fed7aa}
+.btn-mentor{grid-column:1/-1;background:#0f766e;color:#fff;border-color:#0f766e}
+.btn-mentor:hover{background:#115e59}
+.mentor-box{background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:12px 14px;margin:0 0 12px;line-height:1.55;font-size:.92rem}
+.mentor-box b{color:#115e59}
+.mentor-docs{margin:0 0 12px;font-size:.88rem;line-height:1.6}
+.mentor-docs a{color:var(--blue);font-weight:700}
 .campo-valor{display:block;margin:12px 0 4px;font-size:.85rem;font-weight:750;color:var(--navy)}
 .campo-valor input{display:block;width:100%;min-height:50px;margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;font-weight:750;color:var(--ink)}
 .passos{margin:0 0 12px;padding-left:20px;font-size:.9rem;line-height:1.55}
@@ -313,6 +319,7 @@ function cardHtml(item){
         ? '<button class="btn btn-disputar-cancelada" type="button" data-acao="disputar" data-id="'+escaparHtml(item.id)+'">↩️ Disputa cancelada — ver ou reativar</button>'
         : '<button class="btn btn-disputar-marcado" type="button" data-acao="disputar" data-id="'+escaparHtml(item.id)+'">✅ Disputa marcada — ver e amarrar</button>')
       : '<button class="btn btn-disputar" type="button" data-acao="disputar" data-id="'+escaparHtml(item.id)+'">🚀 Vou disputar este edital</button>')
+    +'<button class="btn btn-mentor" type="button" data-acao="mentor" data-id="'+escaparHtml(item.id)+'">🎓 Mentor: posso entrar nesse edital?</button>'
     +'<button class="btn btn-encaixe" type="button" data-acao="avaliar" data-id="'+escaparHtml(item.id)+'">🎯 Avaliar encaixe</button>'
     +'</div></article>';
 }
@@ -429,6 +436,7 @@ const CHAVE_PIN_FAMILIA="tm_pin_familia";
 function lerLocal(chave){try{const v=JSON.parse(localStorage.getItem(chave)||"[]");return Array.isArray(v)?v:[];}catch(e){return[];}}
 let disputasCache=lerLocal(CHAVE_DISPUTAS);
 let excluidosCache=lerLocal(CHAVE_EXCLUIDOS);
+let analisesCache=lerLocal("tm_analises_v1");
 let sincronizacaoAtiva=false;
 function lerDisputas(){return disputasCache;}
 function salvarDisputas(lista){disputasCache=lista;try{localStorage.setItem(CHAVE_DISPUTAS,JSON.stringify(lista));}catch(e){}}
@@ -438,6 +446,7 @@ function aplicarEstadoServidor(estado){
   if(!estado)return;
   if(Array.isArray(estado.disputas))salvarDisputas(estado.disputas);
   if(Array.isArray(estado.excluidos))salvarExcluidos(estado.excluidos);
+  if(Array.isArray(estado.analises)){analisesCache=estado.analises;try{localStorage.setItem("tm_analises_v1",JSON.stringify(analisesCache));}catch(e){}}
   sincronizacaoAtiva=true;
   const st=$("sync-status");if(st)st.textContent="✅ Disputas sincronizadas entre os aparelhos.";
   const btn=$("sync-entrar");if(btn)btn.textContent="Sincronizar agora";
@@ -556,6 +565,85 @@ function renderDisputando(){
     catch(e){alert(e.message||"Não consegui restaurar agora.");}
   }));
 }
+
+function analiseDe(id){return analisesCache.find((a)=>String(a.id)===String(id))||null;}
+function trabalhoNaPratica(item){
+  const t=textoBusca([item.objeto,item.categoria].join(" "));
+  const partes=[];
+  if(t.includes("pcmso")||t.includes("controle medico"))partes.push("PCMSO: elaborar/atualizar o programa, definir exames por função e risco, coordenar com médico do trabalho e clínica credenciada para os exames, emitir ASOs e relatórios anuais.");
+  if(t.includes("pgr")||t.includes("gerenciamento de riscos"))partes.push("PGR: inventário de riscos, plano de ação, visitas/levantamento no local, medições quando exigidas e documento assinado pelo responsável técnico.");
+  if(t.includes("ltcat"))partes.push("LTCAT: levantamento das condições ambientais, avaliações quantitativas quando aplicáveis e laudo para fins previdenciários, com ART.");
+  if(t.includes("treinamento")||t.includes("capacitacao")||t.includes("brigada"))partes.push("Treinamento: instrutor habilitado, carga horária e conteúdo da NR correspondente, lista de presença, certificados e registro fotográfico.");
+  if(t.includes("avcb")||t.includes("clcb")||t.includes("incendio"))partes.push("AVCB/CLCB: projeto/adequações de prevenção e combate a incêndio, ART, protocolos e acompanhamento até a vistoria/aprovação dos bombeiros.");
+  if(t.includes("nr-12")||t.includes("maquinas"))partes.push("NR-12: apreciação de riscos de máquinas, inventário, laudos e plano de adequação.");
+  if(t.includes("nr-35")||t.includes("altura"))partes.push("NR-35: procedimentos, análise de risco, treinamento e equipamentos para trabalho em altura.");
+  if(t.includes("nr-33")||t.includes("espaco confinado"))partes.push("NR-33: cadastro de espaços confinados, PET, treinamento de vigia/supervisor e equipamentos de resgate/medição.");
+  if(!partes.length)partes.push("Escopo de SST a detalhar no Termo de Referência: visitas, levantamentos, documentos/laudos, prazos de entrega e responsáveis técnicos exigidos.");
+  return partes;
+}
+function atencoesMentor(item){
+  const t=textoBusca([item.objeto,item.categoria].join(" "));
+  const lista=[
+    "A TM ainda não tem atestado de capacidade técnica (CAT): se o TR exigir atestado/acervo, é risco de inabilitação. É o primeiro item que o Muse confere nos documentos.",
+    "Documentação da empresa, CREA e responsável técnico em dia ajudam na habilitação jurídica/técnica, mas não substituem atestado quando ele é exigido."
+  ];
+  if(t.includes("pcmso")||t.includes("medico")||t.includes("exames")||t.includes("saude ocupacional")){
+    lista.push("PCMSO/exames: a parceria com o médico hoje é de boca. Para licitar, normalmente é preciso médico do trabalho formalmente vinculado/contratado e clínica credenciada; o Muse confere se o edital aceita subcontratação e o que exige de vínculo.");
+  }
+  lista.push("Conferir no TR: visita técnica, garantia, prazo e local de execução, quantitativos, forma de pagamento, multa, e se é exclusivo ME/EPP ou com cota reservada.");
+  lista.push("Preço: entrar perto do valor máximo só faz sentido se os custos reais (deslocamento, clínica, exames, ART, horas técnicas) couberem com margem.");
+  return lista;
+}
+async function abrirMentor(item){
+  const analise=analiseDe(item.id);
+  const avaliacao=avaliarEncaixe(item,documentosCache[item.id]||[],Array.isArray(documentosCache[item.id]));
+  const selos={verde:"🟢 Leitura inicial: perfil alinhado — vale pedir a varredura completa antes de aceitar.",amarelo:"🟡 Leitura inicial: pontos de atenção — não aceite antes da varredura completa dos documentos.",vermelho:"🔴 Leitura inicial: risco alto ou fora do perfil — só entre se a varredura completa mostrar o contrário."};
+  abrirModal(
+    '<div class="modal-head"><div><h2>🎓 Mentor do edital</h2><p>'+escaparHtml(item.orgao)+' · '+escaparHtml(item.cidade||"cidade não informada")+'</p></div><button class="fechar" id="modal-fechar" type="button" aria-label="Fechar">✕</button></div>'
+    +'<p style="color:var(--muted);font-size:.92rem;line-height:1.55;margin:0 0 12px"><b>Objeto:</b> '+escaparHtml(item.objeto)+'<br><b>Valor estimado:</b> '+escaparHtml(formatarMoeda(item.valor))+' · <b>Prazo:</b> '+escaparHtml(formatarPrazo(item.prazo))+'</p>'
+    +'<div class="mentor-box"><b>'+escaparHtml(selos[avaliacao.nivel])+'</b><br>Encaixe inicial do app: '+avaliacao.score+'%. Isto é leitura do card, não é a varredura dos documentos ainda.</div>'
+    +'<div class="mentor-box"><b>O trabalho na prática</b><ul style="margin:8px 0 0 18px;padding:0">'+trabalhoNaPratica(item).map((x)=>'<li>'+escaparHtml(x)+'</li>').join("")+'</ul></div>'
+    +'<div class="mentor-box"><b>Onde a TM precisa se atentar</b><ul style="margin:8px 0 0 18px;padding:0">'+atencoesMentor(item).map((x)=>'<li>'+escaparHtml(x)+'</li>').join("")+'</ul></div>'
+    +'<div class="mentor-docs" id="mentor-docs">Consultando documentos no PNCP…</div>'
+    +(analise&&analise.status==="pronta"&&analise.resumo?'<div class="mentor-box"><b>✅ Análise completa do Muse</b><br>'+escaparHtml(analise.resumo).replace(/\n/g,"<br>")+'</div>':"")
+    +'<p id="mentor-feedback" style="color:var(--amber);font-weight:700;min-height:1.2em"></p>'
+    +'<div class="acoes-avaliacao"><button class="btn btn-mentor" id="mentor-pedir" type="button" style="grid-column:auto">🎧 Pedir varredura completa em áudio ao Muse</button>'
+    +'<button class="btn btn-disputar" id="mentor-disputar" type="button" style="grid-column:auto">🚀 Vou disputar este edital</button></div>'
+    +'<p style="color:var(--muted);font-size:.85rem;line-height:1.5;margin-top:10px">Ao pedir, o Muse varre edital, TR e anexos no PNCP, confere CAT/atestado, médico/clínica, subcontratação, prazos, garantia e custos, e te explica em áudio se dá pra entrar e como. Depois de pedir aqui, avisa o Muse na conversa: “parceiro, pedi a análise”.</p>'
+  );
+  $("mentor-disputar").addEventListener("click",()=>abrirDisputa(item));
+  const btnPedir=$("mentor-pedir");
+  if(analise&&analise.status==="solicitada"){btnPedir.textContent="⏳ Varredura já pedida — avise o Muse na conversa";}
+  btnPedir.addEventListener("click",async()=>{
+    btnPedir.disabled=true;btnPedir.textContent="Pedindo…";
+    try{
+      await enviarAcaoDisputa({acao:"solicitar_analise",id:String(item.id),analise:{id:String(item.id),orgao:item.orgao,objeto:item.objeto,cidade:item.cidade,categoria:item.categoria||"",valorEstimado:item.valor,prazoCadastro:item.prazo||"",linkEdital:item.linkEdital||"",status:"solicitada",solicitadaEm:new Date().toISOString()}},"familia");
+      btnPedir.textContent="✅ Pedido registrado — avise o Muse na conversa";
+      $("mentor-feedback").textContent="Pedido sincronizado. Agora avisa o Muse: “parceiro, pedi a análise”.";
+    }catch(e){
+      btnPedir.disabled=false;btnPedir.textContent="🎧 Pedir varredura completa em áudio ao Muse";
+      $("mentor-feedback").textContent=e.message||"Não consegui registrar o pedido agora.";
+    }
+  });
+  const api=urlArquivosPncp(item);
+  const caixaDocs=$("mentor-docs");
+  if(!api){caixaDocs.textContent="Documentos do PNCP não localizados a partir deste card.";return;}
+  try{
+    const resp=await fetch(api,{headers:{"Accept":"application/json"}});
+    if(!resp.ok)throw new Error("PNCP "+resp.status);
+    const docs=await resp.json();
+    const lista=Array.isArray(docs)?docs:[];
+    documentosCache[item.id]=lista.map((d)=>(d.titulo||d.nome||"")+" "+(d.tipoDocumentoNome||"")).filter(Boolean);
+    caixaDocs.innerHTML="<b>Documentos no PNCP ("+lista.length+"):</b><br>"+(lista.length?lista.map((d)=>{
+      const nome=escaparHtml(d.titulo||d.nome||d.tipoDocumentoNome||"Documento");
+      const url=d.url||d.link||"";
+      return url?'• <a href="'+escaparHtml(url)+'" target="_blank" rel="noopener">'+nome+'</a>':"• "+nome;
+    }).join("<br>"):"Nenhum documento listado.");
+  }catch(e){
+    caixaDocs.textContent="Não consegui listar os documentos do PNCP agora; o Muse confere na varredura completa.";
+  }
+}
+
 function partesPncp(item){
   const m=String(item.linkEdital||"").match(/editais\/(\d{14})\/(\d{4})\/(\d+)/);
   if(m)return{cnpj:m[1],ano:m[2],seq:m[3]};
@@ -690,6 +778,7 @@ function abrirDisputaAmarrada(d){
   const item=licitacoesData.find((i)=>i.id===btn.dataset.id);
   if(!item){alert("Edital não encontrado na lista atual.");return;}
   if(btn.dataset.acao==="disputar") abrirDisputa(item);
+  else if(btn.dataset.acao==="mentor") abrirMentor(item);
   else if(btn.dataset.acao==="documentos") abrirDocumentos(item);
   else if(btn.dataset.acao==="avaliar") abrirAvaliacao(item); else abrirResumo(item,btn.dataset.acao);
 });
