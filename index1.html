@@ -97,10 +97,19 @@ button{font:inherit;cursor:pointer}
 .disputa-item p{color:#e2e8f0;font-size:.83rem;margin-top:3px}
 .disputa-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .disputa-acoes .btn{min-height:42px;padding:8px 12px;font-size:.82rem}
+.sync-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:12px;box-shadow:0 2px 8px rgba(10,31,60,.04)}
+.sync-bar p{font-size:.85rem;color:var(--muted)}
+.sync-bar .btn{min-height:42px;padding:8px 14px;font-size:.83rem}
+.disputa-cancelada{opacity:.78}
+.chip-cancelada{background:var(--redbg);color:var(--red)}
+.chip-ativa{background:var(--greenbg);color:var(--green)}
+.excluidos{margin-top:12px;border-top:1px solid rgba(255,255,255,.18);padding-top:10px}
+.excluidos p{color:#cbd5e1;font-size:.82rem;margin-bottom:8px}
 .btn-disputar{grid-column:1/-1;background:var(--orange);color:#fff}
 .btn-disputar:hover{background:var(--orange2)}
 .btn-disputar-marcado{grid-column:1/-1;background:var(--green);color:#fff}
 .btn-disputar-marcado:hover{background:#166534}
+.btn-disputar-cancelada{grid-column:1/-1;background:#fff7ed;color:var(--amber);border-color:#fed7aa}
 .campo-valor{display:block;margin:12px 0 4px;font-size:.85rem;font-weight:750;color:var(--navy)}
 .campo-valor input{display:block;width:100%;min-height:50px;margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;font-weight:750;color:var(--ink)}
 .passos{margin:0 0 12px;padding-left:20px;font-size:.9rem;line-height:1.55}
@@ -134,6 +143,11 @@ button{font:inherit;cursor:pointer}
     <h2>🚀 Disputando</h2>
     <p class="sub">Editais que você aceitou disputar. Cadastro, alarmes e acompanhamento ficam amarrados aqui.</p>
     <div class="disputando-lista" id="disputando-lista"></div>
+    <div class="excluidos" id="excluidos" hidden></div>
+  </section>
+  <section class="sync-bar" aria-label="Sincronização das disputas">
+    <p id="sync-status">🔄 Disputas sincronizadas entre celular, computador e família.</p>
+    <button class="btn btn-outline" id="sync-entrar" type="button">Entrar para sincronizar</button>
   </section>
   <section class="toolbar" aria-label="Busca e filtros">
     <input id="busca" type="search" placeholder="Buscar por cidade, órgão ou objeto…" aria-label="Buscar licitações" autocomplete="off">
@@ -265,7 +279,8 @@ function filtradas(){
   const q = $("busca").value.trim().toLocaleLowerCase("pt-BR");
   const cidade = $("filtro-cidade").value;
   const ordem = $("ordenar").value;
-  let lista = licitacoesData.filter((i)=>(!cidade||i.cidade===cidade)&&(!q||(i.cidade+" "+i.orgao+" "+i.objeto+" "+i.id).toLocaleLowerCase("pt-BR").includes(q)));
+  const excluidosIds=new Set(excluidosCache.map((x)=>String(x.id)));
+  let lista = licitacoesData.filter((i)=>!excluidosIds.has(String(i.id))&&(!cidade||i.cidade===cidade)&&(!q||(i.cidade+" "+i.orgao+" "+i.objeto+" "+i.id).toLocaleLowerCase("pt-BR").includes(q)));
   const prazoVal = (i)=>{const d=parsePrazo(i.prazo);return d?d.getTime():Infinity;};
   lista.sort((a,b)=>{
     if(ordem==="valor-desc") return b.valor-a.valor;
@@ -292,7 +307,9 @@ function cardHtml(item){
     +link
     +'<button class="btn btn-outline" type="button" data-acao="documentos" data-id="'+escaparHtml(item.id)+'">Documentos do edital</button>'
     +(disputaDe(item.id)
-      ? '<button class="btn btn-disputar-marcado" type="button" data-acao="disputar" data-id="'+escaparHtml(item.id)+'">✅ Disputa marcada — ver e amarrar</button>'
+      ? (disputaDe(item.id).status==="cancelada"
+        ? '<button class="btn btn-disputar-cancelada" type="button" data-acao="disputar" data-id="'+escaparHtml(item.id)+'">↩️ Disputa cancelada — ver ou reativar</button>'
+        : '<button class="btn btn-disputar-marcado" type="button" data-acao="disputar" data-id="'+escaparHtml(item.id)+'">✅ Disputa marcada — ver e amarrar</button>')
       : '<button class="btn btn-disputar" type="button" data-acao="disputar" data-id="'+escaparHtml(item.id)+'">🚀 Vou disputar este edital</button>')
     +'<button class="btn btn-encaixe" type="button" data-acao="avaliar" data-id="'+escaparHtml(item.id)+'">🎯 Avaliar encaixe</button>'
     +'</div></article>';
@@ -405,31 +422,123 @@ async function abrirDocumentos(item){
 }
 const NICHOS_TM=[["PGR",["pgr","programa de gerenciamento de riscos"]],["LTCAT",["ltcat","laudo tecnico das condicoes ambientais","laudo tecnico de condicoes ambientais"]],["PCMSO",["pcmso","programa de controle medico de saude ocupacional"]],["NR-12",["nr-12","nr 12","seguranca em maquinas","protecao de maquinas"]],["NR-35",["nr-35","nr 35","trabalho em altura"]],["NR-33",["nr-33","nr 33","espaco confinado"]],["NR-23/AVCB/CLCB",["nr-23","nr 23","avcb","clcb","prevencao e combate a incendio","combate a incendio","seguranca contra incendio"]],["Treinamento SST",["treinamento","capacitacao","brigada de incendio","formacao de brigada"]],["Linha de vida",["linha de vida","ponto de ancoragem","sistema de ancoragem"]]]; const NICHOS_GENERICOS=["seguranca do trabalho","saude ocupacional","seguranca ocupacional","higiene ocupacional","ergonomia","norma regulamentadora","medicina do trabalho","sst"]; const RISCOS_TM=[["CAT / atestado de capacidade técnica","vermelho",["cat","certidao de acervo tecnico","atestado de capacidade tecnica","acervo tecnico","capacidade tecnica","atestado tecnico"]],["INMETRO / certificação compulsória","vermelho",["inmetro","certificacao compulsoria","organismo certificador"]],["Teste hidrostático","vermelho",["hidrostatico","hidrostatica"]],["Subcontratação proibida","amarelo",["subcontratacao proibida","vedada a subcontratacao","proibida a subcontratacao","nao sera admitida a subcontratacao","vedada subcontratacao"]],["Recarga/venda de extintor pura","amarelo",["recarga de extintor","recarga de extintores","venda de extintor","aquisicao de extintores","fornecimento de extintores","compra de extintores"]],["SPDA / para-raios","amarelo",["spda","para-raios","pararraios","descarga atmosferica","descargas atmosfericas"]],["Obra civil / construção","amarelo",["obra civil","construcao civil","reforma predial","pavimentacao","edificacao"]]]; function textoBusca(v){return String(v==null?"":v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9-]+/g," ");} function contemTermo(texto,termo){if(termo.length<=4)return (" "+texto+" ").includes(" "+termo+" ");if(termo.length<=4)return new RegExp("\b"+termo.replace(/-/g,"\-")+"\b").test(texto);return texto.includes(termo);} function termosEncontrados(texto,lista){return lista.filter((t)=>contemTermo(texto,t));} const CIDADES_BASE_TM=["sao jose dos campos","jacarei","cacapava","taubate","tremembe","pindamonhangaba","guaratingueta","lorena","aparecida","cruzeiro","campos do jordao","sao sebastiao","caraguatatuba","ubatuba","ilhabela","mogi das cruzes","suzano","itaquaquecetuba","aruja","santa isabel","guararema","bananal","silveiras","queluz","lavrinhas"]; function avaliarEncaixe(item,nomesDocs,docsConsultados){const texto=textoBusca([item.objeto,item.categoria,item.orgao].join(" ")+" "+(nomesDocs||[]).join(" "));const itens=[];let score=0;let teto=95;const nichos=NICHOS_TM.filter((n)=>termosEncontrados(texto,n[1]).length).map((n)=>n[0]);const generico=termosEncontrados(texto,NICHOS_GENERICOS).length>0;if(nichos.length){score+=35;itens.push(["verde","Nicho SST da TM","Encaixa no nicho: "+nichos.join(", ")+"."]);}else if(generico){score+=28;itens.push(["verde","Nicho SST da TM","Tema de SST/segurança do trabalho, sem serviço específico identificado no objeto — confirmar o escopo no TR."]);}else{teto=Math.min(teto,44);itens.push(["vermelho","Nicho SST da TM","Objeto fora do nicho SST da TM (PGR/LTCAT/PCMSO/NR-12/NR-35/NR-33/NR-23/AVCB/CLCB/treinamento/linha de vida)."]);}const valor=parseValor(item.valor);if(valor>0&&valor<=80000){score+=25;itens.push(["verde","Valor estimado",formatarMoeda(item.valor)+" — até R$ 80 mil, faixa favorável ME/EPP."]);}else if(valor>80000&&valor<=150000){score+=15;teto=Math.min(teto,74);itens.push(["amarelo","Valor estimado",formatarMoeda(item.valor)+" — entre R$ 80 mil e R$ 150 mil: revisar exigências e capacidade antes de decidir."]);}else if(valor>150000){score+=5;teto=Math.min(teto,74);itens.push(["vermelho","Valor estimado",formatarMoeda(item.valor)+" — acima de R$ 150 mil: exigências e risco maiores para a TM."]);}else{score+=12;itens.push(["amarelo","Valor estimado","Valor não informado no card — confirmar no edital."]);}const prazo=parsePrazo(item.prazo);const dias=prazo?(prazo-Date.now())/86400000:null;if(dias===null){score+=8;itens.push(["amarelo","Prazo de propostas","Prazo não identificado no card — confirmar no PNCP."]);}else if(dias<0){teto=Math.min(teto,44);itens.push(["vermelho","Prazo de propostas","Prazo encerrado em "+formatarPrazo(item.prazo)+"."]);}else if(dias>=4){score+=15;itens.push(["verde","Prazo de propostas","Até "+formatarPrazo(item.prazo)+" ("+Math.floor(dias)+" dias) — tempo hábil para montar a proposta."]);}else if(dias>=1.5){score+=10;itens.push(["amarelo","Prazo de propostas","Até "+formatarPrazo(item.prazo)+" — prazo curto, priorizar a leitura do TR."]);}else{score+=4;teto=Math.min(teto,74);itens.push(["vermelho","Prazo de propostas","Até "+formatarPrazo(item.prazo)+" — menos de 36h, risco de não conseguir montar a proposta."]);} const riscos=RISCOS_TM.filter((r)=>termosEncontrados(texto,r[2]).length);const riscoVermelho=riscos.some((r)=>r[1]==="vermelho");if(riscoVermelho){teto=Math.min(teto,44);itens.push(["vermelho","Sinais de risco",riscos.map((r)=>r[0]).join("; ")+". A TM ainda não tem CAT — risco alto de inabilitação, confirmar no TR."]);}else if(riscos.length){score+=7;teto=Math.min(teto,74);itens.push(["amarelo","Sinais de risco",riscos.map((r)=>r[0]).join("; ")+" — revisar o TR antes de decidir."]);}else{score+=15;itens.push([docsConsultados?"verde":"amarelo","Sinais de risco","Nenhum sinal de CAT/atestado, INMETRO, teste hidrostático, subcontratação proibida, extintor puro, SPDA ou obra civil "+(docsConsultados?"no objeto e nos nomes dos documentos do PNCP.":"no objeto do card (documentos ainda não consultados).")]);}const cidade=textoBusca(item.cidade);if(CIDADES_BASE_TM.some((c)=>cidade.includes(c))){score+=10;itens.push(["verde","Cidade/região",(item.cidade||"Cidade não informada")+" — base Vale do Paraíba/Litoral Norte/Alto Tietê, deslocamento favorável."]);}else if(cidade){score+=6;itens.push(["amarelo","Cidade/região",item.cidade+" — fora da base imediata: considerar deslocamento e visitas técnicas no preço."]);}else{score+=5;itens.push(["amarelo","Cidade/região","Cidade não informada no card — confirmar o local de execução."]);}score=Math.max(0,Math.min(score,teto,95));const nivel=score>=75?"verde":(score>=45?"amarelo":"vermelho");return {score:score,nivel:nivel,itens:itens};} function htmlAvaliacao(item,estadoDocs){const nomes=documentosCache[item.id]||[];const r=avaliarEncaixe(item,nomes,estadoDocs==="ok");const selos={verde:["🟢","Verde — encaixe alto","Perfil alinhado ao nicho da TM. Revisar o TR e montar a proposta."],amarelo:["🟡","Amarelo — revisar o TR antes de decidir","Há pontos de atenção: só decidir depois de ler o TR/documentos."],vermelho:["🔴","Vermelho — não encaixa / risco alto","Fora do perfil ou com risco alto para a TM neste momento."]};const selo=selos[r.nivel];const sinais={verde:"🟢",amarelo:"🟡",vermelho:"🔴"};return '<div class="modal-head"><div><h2>Avaliar encaixe — TM Engenharia</h2><p>'+escaparHtml(item.orgao)+" • "+escaparHtml(item.cidade||"cidade não informada")+" • "+escaparHtml(formatarPrazo(item.prazo))+'</p></div><button class="fechar" id="modal-fechar" type="button" aria-label="Fechar">✕</button></div><div class="avaliacao-selo nivel-'+r.nivel+'"><div class="circulo">'+selo[0]+'</div><div><b>'+selo[1]+'</b><span>'+selo[2]+'</span></div><div class="score">'+r.score+'%</div></div><p style="color:var(--muted);font-size:.9rem;line-height:1.5;margin:0 0 12px"><b>Objeto:</b> '+escaparHtml(item.objeto)+'</p><ul class="checklist">'+r.itens.map((i)=>'<li class="check-item"><span class="sinal">'+sinais[i[0]]+'</span><div><b>'+escaparHtml(i[1])+":</b> "+escaparHtml(i[2])+"</div></li>").join("")+'</ul>'+(estadoDocs==="buscando"?'<p style="color:var(--muted);font-size:.86rem;margin:0 0 12px">Consultando nomes dos documentos no PNCP para completar a avaliação…</p>':"")+(estadoDocs==="ok"?'<p style="color:var(--muted);font-size:.86rem;margin:0 0 12px">Nomes de '+nomes.length+' documento(s) do PNCP incluídos nesta avaliação.</p>':"")+'<div class="aviso-avaliacao">⚠️ <b>Avaliação preliminar gerada pelo app</b> a partir dos dados do card e dos nomes dos documentos (quando consultados). Não é garantia de habilitação nem de vitória: confirme todas as exigências no TR/documentos do edital antes de participar. A TM ainda não tem CAT.</div><div class="acoes-avaliacao"><button class="btn btn-outline" id="btn-docs-avaliacao" type="button">Documentos do edital</button>'+(item.linkEdital?'<a class="btn btn-proposta" href="'+escaparHtml(item.linkEdital)+'" target="_blank" rel="noopener">Abrir no PNCP</a>':"")+'</div>';} function ligarBotaoDocsAvaliacao(item){const b=$("btn-docs-avaliacao");if(b)b.addEventListener("click",()=>abrirDocumentos(item));} async function abrirAvaliacao(item){avaliacaoItemAtual=item;const jaTem=Array.isArray(documentosCache[item.id]);abrirModal(htmlAvaliacao(item,jaTem?"ok":"buscando"));ligarBotaoDocsAvaliacao(item);if(jaTem)return;const api=urlArquivosPncp(item);const atualizar=(estado)=>{if(avaliacaoItemAtual===item&&$("btn-docs-avaliacao")){abrirModal(htmlAvaliacao(item,estado));ligarBotaoDocsAvaliacao(item);}};if(!api){atualizar("falhou");return;}try{const resp=await fetch(api,{headers:{"Accept":"application/json"}});if(!resp.ok)throw new Error("PNCP "+resp.status);const docs=await resp.json();documentosCache[item.id]=Array.isArray(docs)?docs.map((d)=>(d.titulo||d.nome||"")+" "+(d.tipoDocumentoNome||"")).filter(Boolean):[];atualizar("ok");}catch(e){atualizar("falhou");}}
 const CHAVE_DISPUTAS="tm_disputando_v1";
-function lerDisputas(){try{const v=JSON.parse(localStorage.getItem(CHAVE_DISPUTAS)||"[]");return Array.isArray(v)?v:[];}catch(e){return[];}}
-function salvarDisputas(lista){try{localStorage.setItem(CHAVE_DISPUTAS,JSON.stringify(lista));}catch(e){}}
-function disputaDe(id){return lerDisputas().find((d)=>String(d.id)===String(id))||null;}
+const CHAVE_EXCLUIDOS="tm_excluidos_v1";
+const CHAVE_PIN_FAMILIA="tm_pin_familia";
+function lerLocal(chave){try{const v=JSON.parse(localStorage.getItem(chave)||"[]");return Array.isArray(v)?v:[];}catch(e){return[];}}
+let disputasCache=lerLocal(CHAVE_DISPUTAS);
+let excluidosCache=lerLocal(CHAVE_EXCLUIDOS);
+let sincronizacaoAtiva=false;
+function lerDisputas(){return disputasCache;}
+function salvarDisputas(lista){disputasCache=lista;try{localStorage.setItem(CHAVE_DISPUTAS,JSON.stringify(lista));}catch(e){}}
+function salvarExcluidos(lista){excluidosCache=lista;try{localStorage.setItem(CHAVE_EXCLUIDOS,JSON.stringify(lista));}catch(e){}}
+function disputaDe(id){return disputasCache.find((d)=>String(d.id)===String(id))||null;}
+function aplicarEstadoServidor(estado){
+  if(!estado)return;
+  if(Array.isArray(estado.disputas))salvarDisputas(estado.disputas);
+  if(Array.isArray(estado.excluidos))salvarExcluidos(estado.excluidos);
+  sincronizacaoAtiva=true;
+  const st=$("sync-status");if(st)st.textContent="✅ Disputas sincronizadas entre os aparelhos.";
+  const btn=$("sync-entrar");if(btn)btn.textContent="Sincronizar agora";
+}
+function marcarSyncPendente(msg){
+  sincronizacaoAtiva=false;
+  const st=$("sync-status");if(st)st.textContent=msg||"🔄 Entre com o PIN da família para sincronizar entre os aparelhos.";
+}
+async function chamarApiDisputas(metodo,corpo,pin,tipoPin){
+  const r=await fetch("/api/disputas",{method:metodo,headers:{"Content-Type":"application/json","X-TM-Pin":pin||"","X-TM-Pin-Tipo":tipoPin||"familia"},body:corpo?JSON.stringify(corpo):undefined,cache:"no-store"});
+  let dados=null;try{dados=await r.json();}catch(e){}
+  if(!r.ok){const erro=new Error((dados&&dados.erro)||("Sincronização respondeu "+r.status));erro.status=r.status;erro.dados=dados;throw erro;}
+  return dados;
+}
+function pedirPinFamilia(){
+  let pin="";try{pin=localStorage.getItem(CHAVE_PIN_FAMILIA)||"";}catch(e){}
+  if(pin)return pin;
+  pin=prompt("Digite o PIN da família TM para sincronizar as disputas neste aparelho:")||"";
+  pin=pin.trim();
+  if(pin){try{localStorage.setItem(CHAVE_PIN_FAMILIA,pin);}catch(e){}}
+  return pin;
+}
+async function sincronizarDisputas(pedirPin){
+  let pin="";try{pin=localStorage.getItem(CHAVE_PIN_FAMILIA)||"";}catch(e){}
+  if(!pin&&pedirPin)pin=pedirPinFamilia();
+  if(!pin){marcarSyncPendente();return false;}
+  try{
+    const estado=await chamarApiDisputas("GET",null,pin,"familia");
+    aplicarEstadoServidor(estado);render();return true;
+  }catch(e){
+    if(e.status===401){try{localStorage.removeItem(CHAVE_PIN_FAMILIA);}catch(_){} marcarSyncPendente("🔐 PIN da família incorreto. Toque em Entrar para tentar de novo.");}
+    else if(e.status===503)marcarSyncPendente("⏳ Sincronização aguardando a matriz configurar os PINs. Por enquanto, vale neste aparelho.");
+    else marcarSyncPendente("⚠️ Não consegui sincronizar agora. Mostrando o que está neste aparelho.");
+    return false;
+  }
+}
+async function enviarAcaoDisputa(corpo,tipoPin){
+  let pin="";
+  if(tipoPin==="matriz"){
+    pin=(prompt("Digite o PIN da matriz para excluir/restaurar em todos os aparelhos:")||"").trim();
+    if(!pin)throw new Error("Exclusão cancelada: PIN da matriz não informado.");
+  }else{
+    pin=pedirPinFamilia();
+    if(!pin)throw new Error("PIN da família não informado.");
+  }
+  try{
+    const estado=await chamarApiDisputas("POST",corpo,pin,tipoPin);
+    aplicarEstadoServidor(estado);render();return estado;
+  }catch(e){
+    if(e.status===401&&tipoPin!=="matriz"){try{localStorage.removeItem(CHAVE_PIN_FAMILIA);}catch(_){}}
+    throw e;
+  }
+}
 function renderDisputando(){
-  const caixa=$("disputando"),listaEl=$("disputando-lista");
+  const caixa=$("disputando"),listaEl=$("disputando-lista"),exclEl=$("excluidos");
   if(!caixa||!listaEl)return;
   const lista=lerDisputas();
-  caixa.hidden=!lista.length;
-  listaEl.innerHTML=lista.map((d)=>'<div class="disputa-item"><b>'+escaparHtml(d.orgao||"Órgão não informado")+' · '+escaparHtml(d.cidade||"")+'</b>'
+  caixa.hidden=!lista.length&&!excluidosCache.length;
+  listaEl.innerHTML=lista.map((d)=>{
+    const cancelada=d.status==="cancelada";
+    return '<div class="disputa-item'+(cancelada?" disputa-cancelada":"")+'"><b>'+escaparHtml(d.orgao||"Órgão não informado")+' · '+escaparHtml(d.cidade||"")+' <span class="chip '+(cancelada?"chip-cancelada":"chip-ativa")+'">'+(cancelada?"cancelada":"disputando")+'</span></b>'
     +'<p>'+escaparHtml(d.objeto||"")+'</p>'
     +'<p>📝 Cadastrar proposta até <strong>'+escaparHtml(formatarPrazo(d.prazoCadastro))+'</strong> · 🚀 Sessão/disputa <strong>'+escaparHtml(formatarPrazo(d.dataSessao))+'</strong></p>'
-    +'<p>Valor de entrada aceito: <strong>'+escaparHtml(formatarMoeda(d.valorEntrada))+'</strong> · Status: aguardando cadastro</p>'
+    +'<p>Valor de entrada aceito: <strong>'+escaparHtml(formatarMoeda(d.valorEntrada))+'</strong> · '+(cancelada?"Você voltou atrás; o card continua aqui e dá pra reativar.":"Status: aguardando cadastro")+'</p>'
     +'<div class="disputa-acoes"><button class="btn btn-preco" type="button" data-disputa-ver="'+escaparHtml(d.id)+'">Ver e amarrar</button>'
     +(d.linkEdital?'<a class="btn btn-outline" href="'+escaparHtml(d.linkEdital)+'" target="_blank" rel="noopener">Abrir no PNCP</a>':'')
-    +'<button class="btn btn-outline" type="button" data-disputa-remover="'+escaparHtml(d.id)+'">Remover</button></div></div>').join("");
+    +(cancelada
+      ? '<button class="btn btn-gerar" type="button" data-disputa-reativar="'+escaparHtml(d.id)+'">↩️ Reativar disputa</button>'
+      : '<button class="btn btn-outline" type="button" data-disputa-cancelar="'+escaparHtml(d.id)+'">Cancelar disputa</button>')
+    +'<button class="btn btn-outline" type="button" data-disputa-excluir="'+escaparHtml(d.id)+'">Excluir (matriz)</button></div></div>';
+  }).join("");
+  if(exclEl){
+    exclEl.hidden=!excluidosCache.length;
+    exclEl.innerHTML=excluidosCache.length?'<p>🗑️ Excluídos pela matriz (não aparecem nos cards de nenhum aparelho):</p>'+excluidosCache.map((x)=>'<div class="disputa-acoes"><span style="align-self:center;font-size:.85rem">'+escaparHtml(x.orgao||x.id)+' · '+escaparHtml(x.cidade||"")+'</span><button class="btn btn-outline" type="button" data-disputa-restaurar="'+escaparHtml(x.id)+'">Restaurar (matriz)</button></div>').join(""):"";
+  }
   listaEl.querySelectorAll("[data-disputa-ver]").forEach((b)=>b.addEventListener("click",()=>{
     const item=licitacoesData.find((i)=>String(i.id)===String(b.dataset.disputaVer));
     const d=disputaDe(b.dataset.disputaVer);
     if(item)abrirDisputa(item);
     else if(d)abrirDisputa({id:d.id,orgao:d.orgao,objeto:d.objeto,cidade:d.cidade,categoria:d.categoria||"",valor:d.valorEstimado||0,prazo:d.prazoCadastro,linkEdital:d.linkEdital});
   }));
-  listaEl.querySelectorAll("[data-disputa-remover]").forEach((b)=>b.addEventListener("click",()=>{
-    if(!confirm("Remover este edital da área Disputando? Os eventos já salvos no calendário não são apagados."))return;
-    salvarDisputas(lerDisputas().filter((d)=>String(d.id)!==String(b.dataset.disputaRemover)));
-    render();
+  const acaoSimples=async(acao,id,confirmacao)=>{
+    if(confirmacao&&!confirm(confirmacao))return;
+    try{await enviarAcaoDisputa({acao:acao,id:id},"familia");}
+    catch(e){
+      if(e.status===503){
+        salvarDisputas(lerDisputas().map((d)=>String(d.id)===String(id)?{...d,status:acao==="cancelar"?"cancelada":"aguardando_cadastro"}:d));
+        marcarSyncPendente("⏳ Sincronização aguardando a matriz configurar os PINs. Mudança salva só neste aparelho por enquanto.");
+        render();
+      }else alert(e.message||"Não consegui sincronizar agora.");
+    }
+  };
+  listaEl.querySelectorAll("[data-disputa-cancelar]").forEach((b)=>b.addEventListener("click",()=>acaoSimples("cancelar",b.dataset.disputaCancelar,"Cancelar esta disputa? O card continua aparecendo e você pode reativar depois. Eventos já salvos no calendário não são apagados.")));
+  listaEl.querySelectorAll("[data-disputa-reativar]").forEach((b)=>b.addEventListener("click",()=>acaoSimples("reativar",b.dataset.disputaReativar,"")));
+  listaEl.querySelectorAll("[data-disputa-excluir]").forEach((b)=>b.addEventListener("click",async()=>{
+    const d=disputaDe(b.dataset.disputaExcluir);
+    if(!confirm("Excluir pela matriz? Este edital some dos cards em todos os aparelhos. Dá pra restaurar depois na área Disputando."))return;
+    try{await enviarAcaoDisputa({acao:"excluir",id:b.dataset.disputaExcluir,orgao:d?d.orgao:"",cidade:d?d.cidade:""},"matriz");}
+    catch(e){alert(e.message||"Não consegui excluir agora.");}
+  }));
+  if(exclEl)exclEl.querySelectorAll("[data-disputa-restaurar]").forEach((b)=>b.addEventListener("click",async()=>{
+    try{await enviarAcaoDisputa({acao:"restaurar",id:b.dataset.disputaRestaurar},"matriz");}
+    catch(e){alert(e.message||"Não consegui restaurar agora.");}
   }));
 }
 function partesPncp(item){
@@ -519,9 +628,20 @@ function abrirDisputa(item){
     const d={id:String(item.id),orgao:item.orgao,objeto:item.objeto,cidade:item.cidade,categoria:item.categoria||"",
       valorEstimado:item.valor,valorEntrada:valorEntrada,prazoCadastro:detalhes.prazoCadastro,dataSessao:detalhes.dataSessao,
       linkEdital:item.linkEdital,linkSistemaOrigem:detalhes.linkSistemaOrigem,aceitoEm:new Date().toISOString(),status:"aguardando_cadastro"};
-    salvarDisputas([d,...lerDisputas().filter((x)=>String(x.id)!==String(d.id))]);
-    render();
-    abrirDisputaAmarrada(d);
+    const btn=$("disputa-aceitar");btn.disabled=true;btn.textContent="Amarrando…";
+    enviarAcaoDisputa({acao:"aceitar",id:d.id,disputa:d},"familia").then(()=>{
+      abrirDisputaAmarrada(disputaDe(d.id)||d);
+    }).catch((e)=>{
+      if(e.status===503){
+        salvarDisputas([d,...lerDisputas().filter((x)=>String(x.id)!==String(d.id))]);
+        salvarExcluidos(excluidosCache.filter((x)=>String(x.id)!==String(d.id)));
+        marcarSyncPendente("⏳ Sincronização aguardando a matriz configurar os PINs. Disputa salva neste aparelho por enquanto.");
+        render();abrirDisputaAmarrada(d);
+      }else{
+        btn.disabled=false;btn.textContent="✅ Aceitar e amarrar disputa";
+        $("disputa-feedback").textContent=e.message||"Não consegui sincronizar agora.";
+      }
+    });
   });
 }
 function abrirDisputaAmarrada(d){
@@ -560,6 +680,10 @@ function abrirDisputaAmarrada(d){
 });
 ["busca","filtro-cidade","ordenar"].forEach((id)=>$(id).addEventListener("input",render));
 renderDisputando();
+$("sync-entrar").addEventListener("click",()=>sincronizarDisputas(true));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)sincronizarDisputas(false);});
+setInterval(()=>sincronizarDisputas(false),30000);
+sincronizarDisputas(false);
 carregar();
 </script>
 </body>

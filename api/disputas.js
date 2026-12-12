@@ -1,0 +1,174 @@
+import { get, put } from "@vercel/blob";
+
+const ARQUIVO = "disputas.json";
+
+function texto(v, max = 2000) {
+  return String(v ?? "").slice(0, max);
+}
+
+function numero(v) {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
+function limparDisputa(d) {
+  if (!d || typeof d !== "object" || !d.id) return null;
+  return {
+    id: texto(d.id, 120),
+    orgao: texto(d.orgao, 300),
+    objeto: texto(d.objeto, 2000),
+    cidade: texto(d.cidade, 160),
+    categoria: texto(d.categoria, 300),
+    valorEstimado: numero(d.valorEstimado),
+    valorEntrada: numero(d.valorEntrada),
+    prazoCadastro: texto(d.prazoCadastro, 80),
+    dataSessao: texto(d.dataSessao, 80),
+    linkEdital: texto(d.linkEdital, 600),
+    linkSistemaOrigem: texto(d.linkSistemaOrigem, 600),
+    aceitoEm: texto(d.aceitoEm, 80) || new Date().toISOString(),
+    status: d.status === "cancelada" ? "cancelada" : "aguardando_cadastro",
+    atualizadoEm: new Date().toISOString(),
+  };
+}
+
+async function lerEstado() {
+  try {
+    const resultado = await get(ARQUIVO, { access: "private" });
+    if (!resultado || resultado.statusCode !== 200 || !resultado.stream) {
+      return { disputas: [], excluidos: [] };
+    }
+    const bruto = await new Response(resultado.stream).text();
+    const estado = JSON.parse(bruto || "{}");
+    return {
+      disputas: Array.isArray(estado.disputas)
+        ? estado.disputas.map(limparDisputa).filter(Boolean)
+        : [],
+      excluidos: Array.isArray(estado.excluidos)
+        ? estado.excluidos
+            .filter((x) => x && x.id)
+            .map((x) => ({
+              id: texto(x.id, 120),
+              orgao: texto(x.orgao, 300),
+              cidade: texto(x.cidade, 160),
+              excluidoEm: texto(x.excluidoEm, 80) || new Date().toISOString(),
+            }))
+        : [],
+    };
+  } catch (e) {
+    if (e && (e.name === "BlobNotFoundError" || /not found/i.test(String(e.message || e)))) {
+      return { disputas: [], excluidos: [] };
+    }
+    throw e;
+  }
+}
+
+async function salvarEstado(estado) {
+  const limpo = {
+    disputas: estado.disputas.map(limparDisputa).filter(Boolean),
+    excluidos: estado.excluidos,
+    atualizadoEm: new Date().toISOString(),
+  };
+  await put(ARQUIVO, JSON.stringify(limpo), {
+    access: "private",
+    addRandomSuffix: false,
+    allowOverwrite: true,
+    contentType: "application/json",
+    cacheControlMaxAge: 0,
+  });
+  return limpo;
+}
+
+function pinConfere(recebido, esperado) {
+  if (!recebido || !esperado || recebido.length !== esperado.length) return false;
+  let diferente = 0;
+  for (let i = 0; i < recebido.length; i++) {
+    diferente |= recebido.charCodeAt(i) ^ esperado.charCodeAt(i);
+  }
+  return diferente === 0;
+}
+
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+
+  const pinFamilia = process.env.TM_FAMILIA_PIN || "";
+  const pinMatriz = process.env.TM_MATRIZ_PIN || "";
+  if (!pinFamilia || !pinMatriz) {
+    return res.status(503).json({
+      ok: false,
+      erro: "PINs ainda não configurados pela matriz.",
+      configuracaoPendente: true,
+    });
+  }
+
+  const pin = String(req.headers["x-tm-pin"] || "");
+  const tipoPin = String(req.headers["x-tm-pin-tipo"] || "familia");
+  const ehFamilia = pinConfere(pin, pinFamilia);
+  const ehMatriz = pinConfere(pin, pinMatriz);
+
+  try {
+    if (req.method === "GET") {
+      if (!ehFamilia && !ehMatriz) {
+        return res.status(401).json({ ok: false, erro: "PIN incorreto." });
+      }
+      const estado = await lerEstado();
+      return res.status(200).json({ ok: true, ...estado });
+    }
+
+    if (req.method !== "POST") {
+      return res.status(405).json({ ok: false, erro: "Método não permitido." });
+    }
+
+    const corpo = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+    const acao = texto(corpo.acao, 40);
+    const id = texto(corpo.id || corpo.disputa?.id, 120);
+    if (!id) return res.status(400).json({ ok: false, erro: "Edital não informado." });
+
+    const acoesFamilia = ["aceitar", "cancelar", "reativar"];
+    const acoesMatriz = ["excluir", "restaurar"];
+    if (acoesFamilia.includes(acao) && !ehFamilia && !ehMatriz) {
+      return res.status(401).json({ ok: false, erro: "PIN da família incorreto." });
+    }
+    if (acoesMatriz.includes(acao) && !ehMatriz) {
+      return res.status(401).json({ ok: false, erro: "Só a matriz pode excluir ou restaurar." });
+    }
+    if (!acoesFamilia.includes(acao) && !acoesMatriz.includes(acao)) {
+      return res.status(400).json({ ok: false, erro: "Ação desconhecida." });
+    }
+
+    const estado = await lerEstado();
+
+    if (acao === "aceitar") {
+      const disputa = limparDisputa(corpo.disputa);
+      if (!disputa || !(disputa.valorEntrada > 0)) {
+        return res.status(400).json({ ok: false, erro: "Informe o valor de entrada aceito." });
+      }
+      disputa.status = "aguardando_cadastro";
+      estado.disputas = [disputa, ...estado.disputas.filter((d) => d.id !== id)];
+      estado.excluidos = estado.excluidos.filter((x) => x.id !== id);
+    } else if (acao === "cancelar" || acao === "reativar") {
+      const disputa = estado.disputas.find((d) => d.id === id);
+      if (!disputa) return res.status(404).json({ ok: false, erro: "Disputa não encontrada." });
+      disputa.status = acao === "cancelar" ? "cancelada" : "aguardando_cadastro";
+      disputa.atualizadoEm = new Date().toISOString();
+    } else if (acao === "excluir") {
+      const disputa = estado.disputas.find((d) => d.id === id);
+      estado.disputas = estado.disputas.filter((d) => d.id !== id);
+      if (!estado.excluidos.some((x) => x.id === id)) {
+        estado.excluidos.unshift({
+          id,
+          orgao: texto(corpo.orgao || disputa?.orgao, 300),
+          cidade: texto(corpo.cidade || disputa?.cidade, 160),
+          excluidoEm: new Date().toISOString(),
+        });
+      }
+    } else if (acao === "restaurar") {
+      estado.excluidos = estado.excluidos.filter((x) => x.id !== id);
+    }
+
+    const salvo = await salvarEstado(estado);
+    return res.status(200).json({ ok: true, ...salvo });
+  } catch (e) {
+    console.error("Erro em /api/disputas", e);
+    return res.status(500).json({ ok: false, erro: "Não foi possível sincronizar agora." });
+  }
+}
