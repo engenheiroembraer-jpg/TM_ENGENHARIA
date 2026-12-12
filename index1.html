@@ -88,6 +88,22 @@ button{font:inherit;cursor:pointer}
 .doc b{display:block;font-size:.92rem;line-height:1.35;overflow-wrap:anywhere}
 .doc span{color:var(--muted);font-size:.78rem}
 .doc a{flex:0 0 auto;background:var(--navy);color:#fff;text-decoration:none;font-weight:750;font-size:.82rem;border-radius:10px;padding:9px 12px}
+.disputando{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:16px;border-bottom:4px solid var(--orange)}
+.disputando h2{font-size:1.05rem;line-height:1.25}
+.disputando .sub{color:#cbd5e1;font-size:.83rem;margin:3px 0 12px}
+.disputando-lista{display:grid;gap:10px}
+.disputa-item{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px}
+.disputa-item b{display:block;line-height:1.35}
+.disputa-item p{color:#e2e8f0;font-size:.83rem;margin-top:3px}
+.disputa-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.disputa-acoes .btn{min-height:42px;padding:8px 12px;font-size:.82rem}
+.btn-disputar{grid-column:1/-1;background:var(--orange);color:#fff}
+.btn-disputar:hover{background:var(--orange2)}
+.btn-disputar-marcado{grid-column:1/-1;background:var(--green);color:#fff}
+.btn-disputar-marcado:hover{background:#166534}
+.campo-valor{display:block;margin:12px 0 4px;font-size:.85rem;font-weight:750;color:var(--navy)}
+.campo-valor input{display:block;width:100%;min-height:50px;margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;font-weight:750;color:var(--ink)}
+.passos{margin:0 0 12px;padding-left:20px;font-size:.9rem;line-height:1.55}
 .btn-encaixe{grid-column:1/-1;background:#ecfdf5;color:#065f46;border-color:#a7f3d0} .btn-encaixe:hover{background:#d1fae5;border-color:#6ee7b7} .avaliacao-selo{display:flex;align-items:center;gap:14px;border-radius:16px;padding:16px;margin-bottom:12px;border:1px solid var(--line)} .avaliacao-selo .circulo{font-size:2.6rem;line-height:1} .avaliacao-selo b{display:block;font-size:1.15rem} .avaliacao-selo span{font-size:.88rem;opacity:.85} .avaliacao-selo .score{margin-left:auto;font-size:1.7rem;font-weight:850;white-space:nowrap} .nivel-verde{background:#dcfce7;color:#166534;border-color:#86efac} .nivel-amarelo{background:#fef9c3;color:#854d0e;border-color:#fde047} .nivel-vermelho{background:#fee2e2;color:#991b1b;border-color:#fca5a5} .checklist{list-style:none;display:grid;gap:8px;margin:0 0 12px;padding:0} .check-item{display:flex;gap:10px;align-items:flex-start;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:.9rem;line-height:1.45} .check-item .sinal{font-size:1.05rem;line-height:1.3} .check-item b{color:var(--navy)} .aviso-avaliacao{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:12px;padding:12px;font-size:.86rem;line-height:1.5;margin-bottom:12px} .acoes-avaliacao{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px} @media(min-width:640px){.toolbar{grid-template-columns:2fr 1fr 1fr}.overlay{align-items:center;padding:18px}.modal{border-radius:22px}.brand h1{font-size:1.8rem}.brand img{width:68px;height:68px}}
 @media(min-width:860px){.grid{grid-template-columns:repeat(2,1fr)}}
 @media(min-width:1120px){.grid{grid-template-columns:repeat(3,1fr)}}
@@ -114,6 +130,11 @@ button{font:inherit;cursor:pointer}
 </header>
 
 <main class="wrap">
+  <section class="disputando" id="disputando" hidden aria-label="Editais em disputa">
+    <h2>🚀 Disputando</h2>
+    <p class="sub">Editais que você aceitou disputar. Cadastro, alarmes e acompanhamento ficam amarrados aqui.</p>
+    <div class="disputando-lista" id="disputando-lista"></div>
+  </section>
   <section class="toolbar" aria-label="Busca e filtros">
     <input id="busca" type="search" placeholder="Buscar por cidade, órgão ou objeto…" aria-label="Buscar licitações" autocomplete="off">
     <select id="filtro-cidade" aria-label="Filtrar por cidade"><option value="">Todas as cidades</option></select>
@@ -269,10 +290,15 @@ function cardHtml(item){
     +'<button class="btn btn-proposta" type="button" data-acao="proposta" data-id="'+escaparHtml(item.id)+'">Proposta Comercial</button>'
     +'<button class="btn btn-preco" type="button" data-acao="precificacao" data-id="'+escaparHtml(item.id)+'">Planilha de Precificação</button>'
     +link
-    +'<button class="btn btn-outline" type="button" data-acao="documentos" data-id="'+escaparHtml(item.id)+'">Documentos do edital</button>' +'<button class="btn btn-encaixe" type="button" data-acao="avaliar" data-id="'+escaparHtml(item.id)+'">🎯 Avaliar encaixe</button>'
+    +'<button class="btn btn-outline" type="button" data-acao="documentos" data-id="'+escaparHtml(item.id)+'">Documentos do edital</button>'
+    +(disputaDe(item.id)
+      ? '<button class="btn btn-disputar-marcado" type="button" data-acao="disputar" data-id="'+escaparHtml(item.id)+'">✅ Disputa marcada — ver e amarrar</button>'
+      : '<button class="btn btn-disputar" type="button" data-acao="disputar" data-id="'+escaparHtml(item.id)+'">🚀 Vou disputar este edital</button>')
+    +'<button class="btn btn-encaixe" type="button" data-acao="avaliar" data-id="'+escaparHtml(item.id)+'">🎯 Avaliar encaixe</button>'
     +'</div></article>';
 }
 function render(){
+  renderDisputando();
   const lista = filtradas();
   $("resultado").textContent = lista.length===licitacoesData.length
     ? lista.length+(lista.length===1?" licitação ativa":" licitações ativas")
@@ -377,15 +403,163 @@ async function abrirDocumentos(item){
     }).join("");
   }catch(e){ caixa.innerHTML=fallback; }
 }
-const NICHOS_TM=[["PGR",["pgr","programa de gerenciamento de riscos"]],["LTCAT",["ltcat","laudo tecnico das condicoes ambientais","laudo tecnico de condicoes ambientais"]],["PCMSO",["pcmso","programa de controle medico de saude ocupacional"]],["NR-12",["nr-12","nr 12","seguranca em maquinas","protecao de maquinas"]],["NR-35",["nr-35","nr 35","trabalho em altura"]],["NR-33",["nr-33","nr 33","espaco confinado"]],["NR-23/AVCB/CLCB",["nr-23","nr 23","avcb","clcb","prevencao e combate a incendio","combate a incendio","seguranca contra incendio"]],["Treinamento SST",["treinamento","capacitacao","brigada de incendio","formacao de brigada"]],["Linha de vida",["linha de vida","ponto de ancoragem","sistema de ancoragem"]]]; const NICHOS_GENERICOS=["seguranca do trabalho","saude ocupacional","seguranca ocupacional","higiene ocupacional","ergonomia","norma regulamentadora","medicina do trabalho","sst"]; const RISCOS_TM=[["CAT / atestado de capacidade técnica","vermelho",["cat","certidao de acervo tecnico","atestado de capacidade tecnica","acervo tecnico","capacidade tecnica","atestado tecnico"]],["INMETRO / certificação compulsória","vermelho",["inmetro","certificacao compulsoria","organismo certificador"]],["Teste hidrostático","vermelho",["hidrostatico","hidrostatica"]],["Subcontratação proibida","amarelo",["subcontratacao proibida","vedada a subcontratacao","proibida a subcontratacao","nao sera admitida a subcontratacao","vedada subcontratacao"]],["Recarga/venda de extintor pura","amarelo",["recarga de extintor","recarga de extintores","venda de extintor","aquisicao de extintores","fornecimento de extintores","compra de extintores"]],["SPDA / para-raios","amarelo",["spda","para-raios","pararraios","descarga atmosferica","descargas atmosfericas"]],["Obra civil / construção","amarelo",["obra civil","construcao civil","reforma predial","pavimentacao","edificacao"]]]; function textoBusca(v){return String(v==null?"":v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9-]+/g," ");} function contemTermo(texto,termo){if(termo.length<=4)return (" "+texto+" ").includes(" "+termo+" ");if(termo.length<=4)return new RegExp("\b"+termo.replace(/-/g,"\-")+"\b").test(texto);return texto.includes(termo);} function termosEncontrados(texto,lista){return lista.filter((t)=>contemTermo(texto,t));} const CIDADES_BASE_TM=["sao jose dos campos","jacarei","cacapava","taubate","tremembe","pindamonhangaba","guaratingueta","lorena","aparecida","cruzeiro","campos do jordao","sao sebastiao","caraguatatuba","ubatuba","ilhabela","mogi das cruzes","suzano","itaquaquecetuba","aruja","santa isabel","guararema","bananal","silveiras","queluz","lavrinhas"]; function avaliarEncaixe(item,nomesDocs,docsConsultados){const texto=textoBusca([item.objeto,item.categoria,item.orgao].join(" ")+" "+(nomesDocs||[]).join(" "));const itens=[];let score=0;let teto=95;const nichos=NICHOS_TM.filter((n)=>termosEncontrados(texto,n[1]).length).map((n)=>n[0]);const generico=termosEncontrados(texto,NICHOS_GENERICOS).length>0;if(nichos.length){score+=35;itens.push(["verde","Nicho SST da TM","Encaixa no nicho: "+nichos.join(", ")+"."]);}else if(generico){score+=28;itens.push(["verde","Nicho SST da TM","Tema de SST/segurança do trabalho, sem serviço específico identificado no objeto — confirmar o escopo no TR."]);}else{teto=Math.min(teto,44);itens.push(["vermelho","Nicho SST da TM","Objeto fora do nicho SST da TM (PGR/LTCAT/PCMSO/NR-12/NR-35/NR-33/NR-23/AVCB/CLCB/treinamento/linha de vida)."]);}const valor=parseValor(item.valor);if(valor>0&&valor<=80000){score+=25;itens.push(["verde","Valor estimado",formatarMoeda(item.valor)+" — até R$ 80 mil, faixa favorável ME/EPP."]);}else if(valor>80000&&valor<=150000){score+=15;teto=Math.min(teto,74);itens.push(["amarelo","Valor estimado",formatarMoeda(item.valor)+" — entre R$ 80 mil e R$ 150 mil: revisar exigências e capacidade antes de decidir."]);}else if(valor>150000){score+=5;teto=Math.min(teto,74);itens.push(["vermelho","Valor estimado",formatarMoeda(item.valor)+" — acima de R$ 150 mil: exigências e risco maiores para a TM."]);}else{score+=12;itens.push(["amarelo","Valor estimado","Valor não informado no card — confirmar no edital."]);}const prazo=parsePrazo(item.prazo);const dias=prazo?(prazo-Date.now())/86400000:null;if(dias===null){score+=8;itens.push(["amarelo","Prazo de propostas","Prazo não identificado no card — confirmar no PNCP."]);}else if(dias<0){teto=Math.min(teto,44);itens.push(["vermelho","Prazo de propostas","Prazo encerrado em "+formatarPrazo(item.prazo)+"."]);}else if(dias>=4){score+=15;itens.push(["verde","Prazo de propostas","Até "+formatarPrazo(item.prazo)+" ("+Math.floor(dias)+" dias) — tempo hábil para montar a proposta."]);}else if(dias>=1.5){score+=10;itens.push(["amarelo","Prazo de propostas","Até "+formatarPrazo(item.prazo)+" — prazo curto, priorizar a leitura do TR."]);}else{score+=4;teto=Math.min(teto,74);itens.push(["vermelho","Prazo de propostas","Até "+formatarPrazo(item.prazo)+" — menos de 36h, risco de não conseguir montar a proposta."]);} const riscos=RISCOS_TM.filter((r)=>termosEncontrados(texto,r[2]).length);const riscoVermelho=riscos.some((r)=>r[1]==="vermelho");if(riscoVermelho){teto=Math.min(teto,44);itens.push(["vermelho","Sinais de risco",riscos.map((r)=>r[0]).join("; ")+". A TM ainda não tem CAT — risco alto de inabilitação, confirmar no TR."]);}else if(riscos.length){score+=7;teto=Math.min(teto,74);itens.push(["amarelo","Sinais de risco",riscos.map((r)=>r[0]).join("; ")+" — revisar o TR antes de decidir."]);}else{score+=15;itens.push([docsConsultados?"verde":"amarelo","Sinais de risco","Nenhum sinal de CAT/atestado, INMETRO, teste hidrostático, subcontratação proibida, extintor puro, SPDA ou obra civil "+(docsConsultados?"no objeto e nos nomes dos documentos do PNCP.":"no objeto do card (documentos ainda não consultados).")]);}const cidade=textoBusca(item.cidade);if(CIDADES_BASE_TM.some((c)=>cidade.includes(c))){score+=10;itens.push(["verde","Cidade/região",(item.cidade||"Cidade não informada")+" — base Vale do Paraíba/Litoral Norte/Alto Tietê, deslocamento favorável."]);}else if(cidade){score+=6;itens.push(["amarelo","Cidade/região",item.cidade+" — fora da base imediata: considerar deslocamento e visitas técnicas no preço."]);}else{score+=5;itens.push(["amarelo","Cidade/região","Cidade não informada no card — confirmar o local de execução."]);}score=Math.max(0,Math.min(score,teto,95));const nivel=score>=75?"verde":(score>=45?"amarelo":"vermelho");return {score:score,nivel:nivel,itens:itens};} function htmlAvaliacao(item,estadoDocs){const nomes=documentosCache[item.id]||[];const r=avaliarEncaixe(item,nomes,estadoDocs==="ok");const selos={verde:["🟢","Verde — encaixe alto","Perfil alinhado ao nicho da TM. Revisar o TR e montar a proposta."],amarelo:["🟡","Amarelo — revisar o TR antes de decidir","Há pontos de atenção: só decidir depois de ler o TR/documentos."],vermelho:["🔴","Vermelho — não encaixa / risco alto","Fora do perfil ou com risco alto para a TM neste momento."]};const selo=selos[r.nivel];const sinais={verde:"🟢",amarelo:"🟡",vermelho:"🔴"};return '<div class="modal-head"><div><h2>Avaliar encaixe — TM Engenharia</h2><p>'+escaparHtml(item.orgao)+" • "+escaparHtml(item.cidade||"cidade não informada")+" • "+escaparHtml(formatarPrazo(item.prazo))+'</p></div><button class="fechar" id="modal-fechar" type="button" aria-label="Fechar">✕</button></div><div class="avaliacao-selo nivel-'+r.nivel+'"><div class="circulo">'+selo[0]+'</div><div><b>'+selo[1]+'</b><span>'+selo[2]+'</span></div><div class="score">'+r.score+'%</div></div><p style="color:var(--muted);font-size:.9rem;line-height:1.5;margin:0 0 12px"><b>Objeto:</b> '+escaparHtml(item.objeto)+'</p><ul class="checklist">'+r.itens.map((i)=>'<li class="check-item"><span class="sinal">'+sinais[i[0]]+'</span><div><b>'+escaparHtml(i[1])+":</b> "+escaparHtml(i[2])+"</div></li>").join("")+'</ul>'+(estadoDocs==="buscando"?'<p style="color:var(--muted);font-size:.86rem;margin:0 0 12px">Consultando nomes dos documentos no PNCP para completar a avaliação…</p>':"")+(estadoDocs==="ok"?'<p style="color:var(--muted);font-size:.86rem;margin:0 0 12px">Nomes de '+nomes.length+' documento(s) do PNCP incluídos nesta avaliação.</p>':"")+'<div class="aviso-avaliacao">⚠️ <b>Avaliação preliminar gerada pelo app</b> a partir dos dados do card e dos nomes dos documentos (quando consultados). Não é garantia de habilitação nem de vitória: confirme todas as exigências no TR/documentos do edital antes de participar. A TM ainda não tem CAT.</div><div class="acoes-avaliacao"><button class="btn btn-outline" id="btn-docs-avaliacao" type="button">Documentos do edital</button>'+(item.linkEdital?'<a class="btn btn-proposta" href="'+escaparHtml(item.linkEdital)+'" target="_blank" rel="noopener">Abrir no PNCP</a>':"")+'</div>';} function ligarBotaoDocsAvaliacao(item){const b=$("btn-docs-avaliacao");if(b)b.addEventListener("click",()=>abrirDocumentos(item));} async function abrirAvaliacao(item){avaliacaoItemAtual=item;const jaTem=Array.isArray(documentosCache[item.id]);abrirModal(htmlAvaliacao(item,jaTem?"ok":"buscando"));ligarBotaoDocsAvaliacao(item);if(jaTem)return;const api=urlArquivosPncp(item);const atualizar=(estado)=>{if(avaliacaoItemAtual===item&&$("btn-docs-avaliacao")){abrirModal(htmlAvaliacao(item,estado));ligarBotaoDocsAvaliacao(item);}};if(!api){atualizar("falhou");return;}try{const resp=await fetch(api,{headers:{"Accept":"application/json"}});if(!resp.ok)throw new Error("PNCP "+resp.status);const docs=await resp.json();documentosCache[item.id]=Array.isArray(docs)?docs.map((d)=>(d.titulo||d.nome||"")+" "+(d.tipoDocumentoNome||"")).filter(Boolean):[];atualizar("ok");}catch(e){atualizar("falhou");}} $("lista").addEventListener("click",(e)=>{
+const NICHOS_TM=[["PGR",["pgr","programa de gerenciamento de riscos"]],["LTCAT",["ltcat","laudo tecnico das condicoes ambientais","laudo tecnico de condicoes ambientais"]],["PCMSO",["pcmso","programa de controle medico de saude ocupacional"]],["NR-12",["nr-12","nr 12","seguranca em maquinas","protecao de maquinas"]],["NR-35",["nr-35","nr 35","trabalho em altura"]],["NR-33",["nr-33","nr 33","espaco confinado"]],["NR-23/AVCB/CLCB",["nr-23","nr 23","avcb","clcb","prevencao e combate a incendio","combate a incendio","seguranca contra incendio"]],["Treinamento SST",["treinamento","capacitacao","brigada de incendio","formacao de brigada"]],["Linha de vida",["linha de vida","ponto de ancoragem","sistema de ancoragem"]]]; const NICHOS_GENERICOS=["seguranca do trabalho","saude ocupacional","seguranca ocupacional","higiene ocupacional","ergonomia","norma regulamentadora","medicina do trabalho","sst"]; const RISCOS_TM=[["CAT / atestado de capacidade técnica","vermelho",["cat","certidao de acervo tecnico","atestado de capacidade tecnica","acervo tecnico","capacidade tecnica","atestado tecnico"]],["INMETRO / certificação compulsória","vermelho",["inmetro","certificacao compulsoria","organismo certificador"]],["Teste hidrostático","vermelho",["hidrostatico","hidrostatica"]],["Subcontratação proibida","amarelo",["subcontratacao proibida","vedada a subcontratacao","proibida a subcontratacao","nao sera admitida a subcontratacao","vedada subcontratacao"]],["Recarga/venda de extintor pura","amarelo",["recarga de extintor","recarga de extintores","venda de extintor","aquisicao de extintores","fornecimento de extintores","compra de extintores"]],["SPDA / para-raios","amarelo",["spda","para-raios","pararraios","descarga atmosferica","descargas atmosfericas"]],["Obra civil / construção","amarelo",["obra civil","construcao civil","reforma predial","pavimentacao","edificacao"]]]; function textoBusca(v){return String(v==null?"":v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9-]+/g," ");} function contemTermo(texto,termo){if(termo.length<=4)return (" "+texto+" ").includes(" "+termo+" ");if(termo.length<=4)return new RegExp("\b"+termo.replace(/-/g,"\-")+"\b").test(texto);return texto.includes(termo);} function termosEncontrados(texto,lista){return lista.filter((t)=>contemTermo(texto,t));} const CIDADES_BASE_TM=["sao jose dos campos","jacarei","cacapava","taubate","tremembe","pindamonhangaba","guaratingueta","lorena","aparecida","cruzeiro","campos do jordao","sao sebastiao","caraguatatuba","ubatuba","ilhabela","mogi das cruzes","suzano","itaquaquecetuba","aruja","santa isabel","guararema","bananal","silveiras","queluz","lavrinhas"]; function avaliarEncaixe(item,nomesDocs,docsConsultados){const texto=textoBusca([item.objeto,item.categoria,item.orgao].join(" ")+" "+(nomesDocs||[]).join(" "));const itens=[];let score=0;let teto=95;const nichos=NICHOS_TM.filter((n)=>termosEncontrados(texto,n[1]).length).map((n)=>n[0]);const generico=termosEncontrados(texto,NICHOS_GENERICOS).length>0;if(nichos.length){score+=35;itens.push(["verde","Nicho SST da TM","Encaixa no nicho: "+nichos.join(", ")+"."]);}else if(generico){score+=28;itens.push(["verde","Nicho SST da TM","Tema de SST/segurança do trabalho, sem serviço específico identificado no objeto — confirmar o escopo no TR."]);}else{teto=Math.min(teto,44);itens.push(["vermelho","Nicho SST da TM","Objeto fora do nicho SST da TM (PGR/LTCAT/PCMSO/NR-12/NR-35/NR-33/NR-23/AVCB/CLCB/treinamento/linha de vida)."]);}const valor=parseValor(item.valor);if(valor>0&&valor<=80000){score+=25;itens.push(["verde","Valor estimado",formatarMoeda(item.valor)+" — até R$ 80 mil, faixa favorável ME/EPP."]);}else if(valor>80000&&valor<=150000){score+=15;teto=Math.min(teto,74);itens.push(["amarelo","Valor estimado",formatarMoeda(item.valor)+" — entre R$ 80 mil e R$ 150 mil: revisar exigências e capacidade antes de decidir."]);}else if(valor>150000){score+=5;teto=Math.min(teto,74);itens.push(["vermelho","Valor estimado",formatarMoeda(item.valor)+" — acima de R$ 150 mil: exigências e risco maiores para a TM."]);}else{score+=12;itens.push(["amarelo","Valor estimado","Valor não informado no card — confirmar no edital."]);}const prazo=parsePrazo(item.prazo);const dias=prazo?(prazo-Date.now())/86400000:null;if(dias===null){score+=8;itens.push(["amarelo","Prazo de propostas","Prazo não identificado no card — confirmar no PNCP."]);}else if(dias<0){teto=Math.min(teto,44);itens.push(["vermelho","Prazo de propostas","Prazo encerrado em "+formatarPrazo(item.prazo)+"."]);}else if(dias>=4){score+=15;itens.push(["verde","Prazo de propostas","Até "+formatarPrazo(item.prazo)+" ("+Math.floor(dias)+" dias) — tempo hábil para montar a proposta."]);}else if(dias>=1.5){score+=10;itens.push(["amarelo","Prazo de propostas","Até "+formatarPrazo(item.prazo)+" — prazo curto, priorizar a leitura do TR."]);}else{score+=4;teto=Math.min(teto,74);itens.push(["vermelho","Prazo de propostas","Até "+formatarPrazo(item.prazo)+" — menos de 36h, risco de não conseguir montar a proposta."]);} const riscos=RISCOS_TM.filter((r)=>termosEncontrados(texto,r[2]).length);const riscoVermelho=riscos.some((r)=>r[1]==="vermelho");if(riscoVermelho){teto=Math.min(teto,44);itens.push(["vermelho","Sinais de risco",riscos.map((r)=>r[0]).join("; ")+". A TM ainda não tem CAT — risco alto de inabilitação, confirmar no TR."]);}else if(riscos.length){score+=7;teto=Math.min(teto,74);itens.push(["amarelo","Sinais de risco",riscos.map((r)=>r[0]).join("; ")+" — revisar o TR antes de decidir."]);}else{score+=15;itens.push([docsConsultados?"verde":"amarelo","Sinais de risco","Nenhum sinal de CAT/atestado, INMETRO, teste hidrostático, subcontratação proibida, extintor puro, SPDA ou obra civil "+(docsConsultados?"no objeto e nos nomes dos documentos do PNCP.":"no objeto do card (documentos ainda não consultados).")]);}const cidade=textoBusca(item.cidade);if(CIDADES_BASE_TM.some((c)=>cidade.includes(c))){score+=10;itens.push(["verde","Cidade/região",(item.cidade||"Cidade não informada")+" — base Vale do Paraíba/Litoral Norte/Alto Tietê, deslocamento favorável."]);}else if(cidade){score+=6;itens.push(["amarelo","Cidade/região",item.cidade+" — fora da base imediata: considerar deslocamento e visitas técnicas no preço."]);}else{score+=5;itens.push(["amarelo","Cidade/região","Cidade não informada no card — confirmar o local de execução."]);}score=Math.max(0,Math.min(score,teto,95));const nivel=score>=75?"verde":(score>=45?"amarelo":"vermelho");return {score:score,nivel:nivel,itens:itens};} function htmlAvaliacao(item,estadoDocs){const nomes=documentosCache[item.id]||[];const r=avaliarEncaixe(item,nomes,estadoDocs==="ok");const selos={verde:["🟢","Verde — encaixe alto","Perfil alinhado ao nicho da TM. Revisar o TR e montar a proposta."],amarelo:["🟡","Amarelo — revisar o TR antes de decidir","Há pontos de atenção: só decidir depois de ler o TR/documentos."],vermelho:["🔴","Vermelho — não encaixa / risco alto","Fora do perfil ou com risco alto para a TM neste momento."]};const selo=selos[r.nivel];const sinais={verde:"🟢",amarelo:"🟡",vermelho:"🔴"};return '<div class="modal-head"><div><h2>Avaliar encaixe — TM Engenharia</h2><p>'+escaparHtml(item.orgao)+" • "+escaparHtml(item.cidade||"cidade não informada")+" • "+escaparHtml(formatarPrazo(item.prazo))+'</p></div><button class="fechar" id="modal-fechar" type="button" aria-label="Fechar">✕</button></div><div class="avaliacao-selo nivel-'+r.nivel+'"><div class="circulo">'+selo[0]+'</div><div><b>'+selo[1]+'</b><span>'+selo[2]+'</span></div><div class="score">'+r.score+'%</div></div><p style="color:var(--muted);font-size:.9rem;line-height:1.5;margin:0 0 12px"><b>Objeto:</b> '+escaparHtml(item.objeto)+'</p><ul class="checklist">'+r.itens.map((i)=>'<li class="check-item"><span class="sinal">'+sinais[i[0]]+'</span><div><b>'+escaparHtml(i[1])+":</b> "+escaparHtml(i[2])+"</div></li>").join("")+'</ul>'+(estadoDocs==="buscando"?'<p style="color:var(--muted);font-size:.86rem;margin:0 0 12px">Consultando nomes dos documentos no PNCP para completar a avaliação…</p>':"")+(estadoDocs==="ok"?'<p style="color:var(--muted);font-size:.86rem;margin:0 0 12px">Nomes de '+nomes.length+' documento(s) do PNCP incluídos nesta avaliação.</p>':"")+'<div class="aviso-avaliacao">⚠️ <b>Avaliação preliminar gerada pelo app</b> a partir dos dados do card e dos nomes dos documentos (quando consultados). Não é garantia de habilitação nem de vitória: confirme todas as exigências no TR/documentos do edital antes de participar. A TM ainda não tem CAT.</div><div class="acoes-avaliacao"><button class="btn btn-outline" id="btn-docs-avaliacao" type="button">Documentos do edital</button>'+(item.linkEdital?'<a class="btn btn-proposta" href="'+escaparHtml(item.linkEdital)+'" target="_blank" rel="noopener">Abrir no PNCP</a>':"")+'</div>';} function ligarBotaoDocsAvaliacao(item){const b=$("btn-docs-avaliacao");if(b)b.addEventListener("click",()=>abrirDocumentos(item));} async function abrirAvaliacao(item){avaliacaoItemAtual=item;const jaTem=Array.isArray(documentosCache[item.id]);abrirModal(htmlAvaliacao(item,jaTem?"ok":"buscando"));ligarBotaoDocsAvaliacao(item);if(jaTem)return;const api=urlArquivosPncp(item);const atualizar=(estado)=>{if(avaliacaoItemAtual===item&&$("btn-docs-avaliacao")){abrirModal(htmlAvaliacao(item,estado));ligarBotaoDocsAvaliacao(item);}};if(!api){atualizar("falhou");return;}try{const resp=await fetch(api,{headers:{"Accept":"application/json"}});if(!resp.ok)throw new Error("PNCP "+resp.status);const docs=await resp.json();documentosCache[item.id]=Array.isArray(docs)?docs.map((d)=>(d.titulo||d.nome||"")+" "+(d.tipoDocumentoNome||"")).filter(Boolean):[];atualizar("ok");}catch(e){atualizar("falhou");}}
+const CHAVE_DISPUTAS="tm_disputando_v1";
+function lerDisputas(){try{const v=JSON.parse(localStorage.getItem(CHAVE_DISPUTAS)||"[]");return Array.isArray(v)?v:[];}catch(e){return[];}}
+function salvarDisputas(lista){try{localStorage.setItem(CHAVE_DISPUTAS,JSON.stringify(lista));}catch(e){}}
+function disputaDe(id){return lerDisputas().find((d)=>String(d.id)===String(id))||null;}
+function renderDisputando(){
+  const caixa=$("disputando"),listaEl=$("disputando-lista");
+  if(!caixa||!listaEl)return;
+  const lista=lerDisputas();
+  caixa.hidden=!lista.length;
+  listaEl.innerHTML=lista.map((d)=>'<div class="disputa-item"><b>'+escaparHtml(d.orgao||"Órgão não informado")+' · '+escaparHtml(d.cidade||"")+'</b>'
+    +'<p>'+escaparHtml(d.objeto||"")+'</p>'
+    +'<p>📝 Cadastrar proposta até <strong>'+escaparHtml(formatarPrazo(d.prazoCadastro))+'</strong> · 🚀 Sessão/disputa <strong>'+escaparHtml(formatarPrazo(d.dataSessao))+'</strong></p>'
+    +'<p>Valor de entrada aceito: <strong>'+escaparHtml(formatarMoeda(d.valorEntrada))+'</strong> · Status: aguardando cadastro</p>'
+    +'<div class="disputa-acoes"><button class="btn btn-preco" type="button" data-disputa-ver="'+escaparHtml(d.id)+'">Ver e amarrar</button>'
+    +(d.linkEdital?'<a class="btn btn-outline" href="'+escaparHtml(d.linkEdital)+'" target="_blank" rel="noopener">Abrir no PNCP</a>':'')
+    +'<button class="btn btn-outline" type="button" data-disputa-remover="'+escaparHtml(d.id)+'">Remover</button></div></div>').join("");
+  listaEl.querySelectorAll("[data-disputa-ver]").forEach((b)=>b.addEventListener("click",()=>{
+    const item=licitacoesData.find((i)=>String(i.id)===String(b.dataset.disputaVer));
+    const d=disputaDe(b.dataset.disputaVer);
+    if(item)abrirDisputa(item);
+    else if(d)abrirDisputa({id:d.id,orgao:d.orgao,objeto:d.objeto,cidade:d.cidade,categoria:d.categoria||"",valor:d.valorEstimado||0,prazo:d.prazoCadastro,linkEdital:d.linkEdital});
+  }));
+  listaEl.querySelectorAll("[data-disputa-remover]").forEach((b)=>b.addEventListener("click",()=>{
+    if(!confirm("Remover este edital da área Disputando? Os eventos já salvos no calendário não são apagados."))return;
+    salvarDisputas(lerDisputas().filter((d)=>String(d.id)!==String(b.dataset.disputaRemover)));
+    render();
+  }));
+}
+function partesPncp(item){
+  const m=String(item.linkEdital||"").match(/editais\/(\d{14})\/(\d{4})\/(\d+)/);
+  if(m)return{cnpj:m[1],ano:m[2],seq:m[3]};
+  const id=String(item.id||"").match(/(\d{14})\D+(\d{4})\D+(\d+)\s*$/);
+  return id?{cnpj:id[1],ano:id[2],seq:id[3]}:null;
+}
+async function buscarDetalhesPncp(item){
+  const p=partesPncp(item);if(!p)return null;
+  const url="https://pncp.gov.br/pncp-api/v1/orgaos/"+p.cnpj+"/compras/"+p.ano+"/"+p.seq;
+  const r=await fetch(url,{headers:{"Accept":"application/json"}});
+  if(!r.ok)throw new Error("PNCP respondeu "+r.status);
+  return await r.json();
+}
+function dataUtcGoogle(d){return d.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");}
+function linkGoogleCalendar(titulo,inicio,fim,detalhes){
+  if(!inicio)return"";
+  const fimOk=fim&&fim>inicio?fim:new Date(inicio.getTime()+3600000);
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(titulo)
+    +"&dates="+dataUtcGoogle(inicio)+"/"+dataUtcGoogle(fimOk)
+    +"&details="+encodeURIComponent(detalhes)+"&location="+encodeURIComponent("PNCP / Compras.gov.br");
+}
+function escaparIcs(v){return String(v??"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");}
+function eventoIcs(uid,titulo,inicio,fim,descricao,alarmes){
+  if(!inicio)return"";
+  const fimOk=fim&&fim>inicio?fim:new Date(inicio.getTime()+3600000);
+  return ["BEGIN:VEVENT","UID:"+uid,"DTSTAMP:"+dataUtcGoogle(new Date()),"DTSTART:"+dataUtcGoogle(inicio),"DTEND:"+dataUtcGoogle(fimOk),
+    "SUMMARY:"+escaparIcs(titulo),"DESCRIPTION:"+escaparIcs(descricao),"LOCATION:"+escaparIcs("PNCP / Compras.gov.br"),
+    ...alarmes.flatMap((a)=>["BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+escaparIcs(titulo),"TRIGGER:"+a,"END:VALARM"]),"END:VEVENT"].join("\r\n");
+}
+function baixarAlarmesIcs(d){
+  const prazo=parsePrazo(d.prazoCadastro),sessao=parsePrazo(d.dataSessao);
+  const detalhes=detalhesDisputa(d);
+  const eventos=[
+    eventoIcs("tm-cadastro-"+d.id+"@tm-engenharia","📝 Cadastrar proposta TM Engenharia — "+d.orgao,prazo?new Date(prazo.getTime()-3600000):null,prazo,detalhes,["-P1D","-PT2H"]),
+    eventoIcs("tm-disputa-"+d.id+"@tm-engenharia","🚀 Disputa TM Engenharia — "+d.orgao+" ("+d.cidade+")",sessao,sessao?new Date(sessao.getTime()+3600000):null,detalhes,["-P1D","-PT30M"])
+  ].filter(Boolean);
+  if(!eventos.length){alert("Não encontrei data válida para criar os alarmes. Confira o edital no PNCP.");return;}
+  const conteudo=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//TM Engenharia//Cockpit de Licitacoes//PT-BR",...eventos,"END:VCALENDAR"].join("\r\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([conteudo],{type:"text/calendar;charset=utf-8"}));
+  a.download="tm-engenharia-disputa-"+String(d.id).replace(/[^\w-]+/g,"-")+".ics";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function detalhesDisputa(d){
+  return ["TM Engenharia — disputa aceita no aplicativo","Órgão: "+(d.orgao||""),"Cidade: "+(d.cidade||""),"Objeto: "+(d.objeto||""),
+    "Valor estimado: "+formatarMoeda(d.valorEstimado),"Valor de entrada aceito: "+formatarMoeda(d.valorEntrada),
+    "Cadastrar proposta até: "+formatarPrazo(d.prazoCadastro),"Sessão/disputa: "+formatarPrazo(d.dataSessao),
+    "ID PNCP: "+(d.id||""),"PNCP: "+(d.linkEdital||""),"Sistema de origem/Compras.gov.br: "+(d.linkSistemaOrigem||"https://www.gov.br/compras/pt-br"),
+    "Checklist: 1) Conferir TR e exigências (CAT/atestados). 2) Cadastrar proposta e declarações antes do prazo, com aprovação do responsável. 3) Entrar na sessão 30 minutos antes. 4) Lances conduzidos pelo responsável."].join("\n");
+}
+function abrirDisputa(item){
+  const existente=disputaDe(item.id);
+  const valorInicial=existente&&existente.valorEntrada?existente.valorEntrada:item.valor;
+  let detalhes={prazoCadastro:(existente&&existente.prazoCadastro)||item.prazo,dataSessao:(existente&&existente.dataSessao)||item.prazo,linkSistemaOrigem:(existente&&existente.linkSistemaOrigem)||""};
+  abrirModal('<div class="modal-head"><div><h2>🚀 Vou disputar este edital</h2><p>'+escaparHtml(item.orgao)+' · '+escaparHtml(item.cidade)+'</p></div>'
+    +'<button class="fechar" id="modal-fechar" type="button" aria-label="Fechar">✕</button></div>'
+    +'<div class="resumo-linhas"><p><b>Objeto:</b> '+escaparHtml(item.objeto)+'</p>'
+    +'<p><b>Valor estimado:</b> '+escaparHtml(formatarMoeda(item.valor))+'</p>'
+    +'<p><b>📝 Cadastrar proposta até:</b> <span id="disputa-prazo">'+escaparHtml(formatarPrazo(detalhes.prazoCadastro))+'</span></p>'
+    +'<p><b>🚀 Sessão/disputa:</b> <span id="disputa-sessao">'+escaparHtml(formatarPrazo(detalhes.dataSessao))+'</span></p>'
+    +'<p id="disputa-pncp-status" style="color:var(--muted)">Conferindo datas e link do sistema no PNCP…</p></div>'
+    +'<ol class="passos"><li>Você aceita disputar e o edital fica na área <b>Disputando</b>, no topo.</li>'
+    +'<li>Você amarra os alarmes no calendário/celular: cadastro da proposta e sessão, com aviso de 30 minutos.</li>'
+    +'<li>O Muse acompanha pelo calendário e pelo PNCP, prepara o cadastro e só pede sua aprovação nos cards. Login gov.br, declarações, envio e lances continuam com você.</li></ol>'
+    +'<label class="campo-valor">Valor de entrada aceito (em geral, perto do máximo do edital)'
+    +'<input id="disputa-valor" type="number" min="0" step="0.01" inputmode="decimal" value="'+escaparHtml(valorInicial||"")+'" placeholder="Ex.: 50000"></label>'
+    +'<div class="modal-acoes"><button class="btn btn-gerar" id="disputa-aceitar" type="button">✅ Aceitar e amarrar disputa</button>'
+    +'<button class="btn btn-outline" id="disputa-cancelar" type="button">Agora não</button></div>'
+    +'<p class="feedback" id="disputa-feedback" aria-live="polite"></p>');
+  $("disputa-cancelar").addEventListener("click",fecharModal);
+  buscarDetalhesPncp(item).then((d)=>{
+    if(!d)return;
+    detalhes.prazoCadastro=d.dataFimRecebimentoProposta||d.dataEncerramentoProposta||detalhes.prazoCadastro;
+    detalhes.dataSessao=d.dataAberturaProposta||detalhes.dataSessao||detalhes.prazoCadastro;
+    detalhes.linkSistemaOrigem=d.linkSistemaOrigem||detalhes.linkSistemaOrigem;
+    const p=$("disputa-prazo"),sEl=$("disputa-sessao"),st=$("disputa-pncp-status");
+    if(p)p.textContent=formatarPrazo(detalhes.prazoCadastro);
+    if(sEl)sEl.textContent=formatarPrazo(detalhes.dataSessao);
+    if(st)st.textContent="Datas conferidas no PNCP"+(detalhes.linkSistemaOrigem?" · sistema de origem localizado.":".");
+  }).catch(()=>{const st=$("disputa-pncp-status");if(st)st.textContent="Não consegui confirmar agora no PNCP; usando a data do card. Confira no edital oficial.";});
+  $("disputa-aceitar").addEventListener("click",()=>{
+    const valorEntrada=parseValor($("disputa-valor").value);
+    if(!(valorEntrada>0)){$("disputa-feedback").textContent="Informe o valor de entrada aceito para amarrar a disputa.";$("disputa-valor").focus();return;}
+    const d={id:String(item.id),orgao:item.orgao,objeto:item.objeto,cidade:item.cidade,categoria:item.categoria||"",
+      valorEstimado:item.valor,valorEntrada:valorEntrada,prazoCadastro:detalhes.prazoCadastro,dataSessao:detalhes.dataSessao,
+      linkEdital:item.linkEdital,linkSistemaOrigem:detalhes.linkSistemaOrigem,aceitoEm:new Date().toISOString(),status:"aguardando_cadastro"};
+    salvarDisputas([d,...lerDisputas().filter((x)=>String(x.id)!==String(d.id))]);
+    render();
+    abrirDisputaAmarrada(d);
+  });
+}
+function abrirDisputaAmarrada(d){
+  const prazo=parsePrazo(d.prazoCadastro),sessao=parsePrazo(d.dataSessao),detalhes=detalhesDisputa(d);
+  const calCadastro=linkGoogleCalendar("📝 Cadastrar proposta TM Engenharia — "+d.orgao,prazo?new Date(prazo.getTime()-3600000):null,prazo,detalhes);
+  const calSessao=linkGoogleCalendar("🚀 Disputa TM Engenharia — "+d.orgao+" ("+d.cidade+")",sessao,sessao?new Date(sessao.getTime()+3600000):null,detalhes);
+  abrirModal('<div class="modal-head"><div><h2>✅ Disputa amarrada</h2><p>'+escaparHtml(d.orgao)+' · '+escaparHtml(d.cidade)+'</p></div>'
+    +'<button class="fechar" id="modal-fechar" type="button" aria-label="Fechar">✕</button></div>'
+    +'<div class="resumo-linhas"><p><b>Valor de entrada aceito:</b> '+escaparHtml(formatarMoeda(d.valorEntrada))+'</p>'
+    +'<p><b>📝 Cadastrar proposta até:</b> '+escaparHtml(formatarPrazo(d.prazoCadastro))+'</p>'
+    +'<p><b>🚀 Sessão/disputa:</b> '+escaparHtml(formatarPrazo(d.dataSessao))+'</p></div>'
+    +'<p style="font-size:.9rem;line-height:1.55;margin-bottom:12px">Agora amarre no celular: salve os dois compromissos no Google Calendar ou baixe os alarmes. O arquivo de alarmes já leva aviso de 1 dia e 2 horas para o cadastro, e de 1 dia e <b>30 minutos</b> para a sessão. Ao salvar no Google Calendar, confira se o lembrete ficou como você quer. É pelo calendário que o Muse enxerga a disputa e te avisa.</p>'
+    +'<div class="modal-acoes">'
+    +(calCadastro?'<a class="btn btn-proposta" href="'+escaparHtml(calCadastro)+'" target="_blank" rel="noopener">📝 Salvar prazo de cadastro</a>':'')
+    +(calSessao?'<a class="btn btn-preco" href="'+escaparHtml(calSessao)+'" target="_blank" rel="noopener">🚀 Salvar sessão no calendário</a>':'')
+    +'<button class="btn btn-gerar" id="disputa-ics" type="button">⏰ Baixar alarmes do celular</button>'
+    +'<button class="btn btn-outline" id="disputa-copiar" type="button">Copiar aviso para o Muse</button>'
+    +(d.linkEdital?'<a class="btn btn-outline" href="'+escaparHtml(d.linkEdital)+'" target="_blank" rel="noopener">Abrir no PNCP</a>':'')
+    +'<a class="btn btn-outline" href="'+escaparHtml(d.linkSistemaOrigem||"https://www.gov.br/compras/pt-br")+'" target="_blank" rel="noopener">Abrir Compras.gov.br</a>'
+    +'</div><p class="feedback" id="disputa-feedback" aria-live="polite"></p>');
+  $("disputa-ics").addEventListener("click",()=>baixarAlarmesIcs(d));
+  $("disputa-copiar").addEventListener("click",async()=>{
+    const texto="Parceiro, aceitei disputar este edital no aplicativo. Amarra aí pra mim:\n"+detalhes;
+    try{await navigator.clipboard.writeText(texto);$("disputa-feedback").textContent="Aviso copiado. Cole aqui na conversa com o Muse se quiser reforçar.";}
+    catch(e){$("disputa-feedback").textContent="Não consegui copiar automaticamente neste navegador.";}
+  });
+}
+ $("lista").addEventListener("click",(e)=>{
   const btn=e.target.closest("[data-acao]");
   if(!btn) return;
   const item=licitacoesData.find((i)=>i.id===btn.dataset.id);
   if(!item){alert("Edital não encontrado na lista atual.");return;}
-  if(btn.dataset.acao==="documentos") abrirDocumentos(item);
+  if(btn.dataset.acao==="disputar") abrirDisputa(item);
+  else if(btn.dataset.acao==="documentos") abrirDocumentos(item);
   else if(btn.dataset.acao==="avaliar") abrirAvaliacao(item); else abrirResumo(item,btn.dataset.acao);
 });
 ["busca","filtro-cidade","ordenar"].forEach((id)=>$(id).addEventListener("input",render));
+renderDisputando();
 carregar();
 </script>
 </body>
