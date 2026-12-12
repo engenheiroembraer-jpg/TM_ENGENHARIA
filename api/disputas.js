@@ -24,6 +24,7 @@ function limparAnalise(a) {
     linkEdital: texto(a.linkEdital, 600),
     status: a.status === "pronta" ? "pronta" : "solicitada",
     resumo: texto(a.resumo, 6000),
+    audio: Boolean(a.audio),
     solicitadaEm: texto(a.solicitadaEm, 80) || new Date().toISOString(),
     concluidaEm: texto(a.concluidaEm, 80),
   };
@@ -114,6 +115,7 @@ export default async function handler(req, res) {
 
   const pinFamilia = process.env.TM_FAMILIA_PIN || "";
   const pinMatriz = process.env.TM_MATRIZ_PIN || "";
+  const tokenMentor = process.env.TM_MENTOR_TOKEN || "";
   if (!pinFamilia || !pinMatriz) {
     return res.status(503).json({
       ok: false,
@@ -126,11 +128,23 @@ export default async function handler(req, res) {
   const tipoPin = String(req.headers["x-tm-pin-tipo"] || "familia");
   const ehFamilia = pinConfere(pin, pinFamilia);
   const ehMatriz = pinConfere(pin, pinMatriz);
+  const ehMentor = Boolean(tokenMentor) && pinConfere(pin, tokenMentor);
 
   try {
     if (req.method === "GET") {
-      if (!ehFamilia && !ehMatriz) {
+      if (!ehFamilia && !ehMatriz && !ehMentor) {
         return res.status(401).json({ ok: false, erro: "PIN incorreto." });
+      }
+      const audioId = texto(req.query?.audio, 120);
+      if (audioId) {
+        const arquivo = await get(`analises/${audioId}.mp3`, { access: "private" });
+        if (!arquivo || arquivo.statusCode !== 200 || !arquivo.stream) {
+          return res.status(404).json({ ok: false, erro: "Áudio ainda não disponível." });
+        }
+        const buffer = Buffer.from(await new Response(arquivo.stream).arrayBuffer());
+        res.setHeader("Content-Type", "audio/mpeg");
+        res.setHeader("Content-Length", String(buffer.length));
+        return res.status(200).send(buffer);
       }
       const estado = await lerEstado();
       return res.status(200).json({ ok: true, ...estado });
@@ -150,7 +164,7 @@ export default async function handler(req, res) {
     if (acoesFamilia.includes(acao) && !ehFamilia && !ehMatriz) {
       return res.status(401).json({ ok: false, erro: "PIN da família incorreto." });
     }
-    if (acoesMatriz.includes(acao) && !ehMatriz) {
+    if (acoesMatriz.includes(acao) && !ehMatriz && !(acao === "concluir_analise" && ehMentor)) {
       return res.status(401).json({ ok: false, erro: "Só a matriz pode excluir ou restaurar." });
     }
     if (!acoesFamilia.includes(acao) && !acoesMatriz.includes(acao)) {
@@ -205,6 +219,20 @@ export default async function handler(req, res) {
       analise.status = "pronta";
       analise.resumo = texto(corpo.resumo, 6000);
       analise.concluidaEm = new Date().toISOString();
+      if (corpo.audioBase64) {
+        const audio = Buffer.from(String(corpo.audioBase64), "base64");
+        if (audio.length > 3500000) {
+          return res.status(413).json({ ok: false, erro: "Áudio muito grande." });
+        }
+        await put(`analises/${id}.mp3`, audio, {
+          access: "private",
+          addRandomSuffix: false,
+          allowOverwrite: true,
+          contentType: "audio/mpeg",
+          cacheControlMaxAge: 0,
+        });
+        analise.audio = true;
+      }
     } else if (acao === "restaurar") {
       estado.excluidos = estado.excluidos.filter((x) => x.id !== id);
     }

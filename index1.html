@@ -605,21 +605,58 @@ async function abrirMentor(item){
     +'<div class="mentor-box"><b>O trabalho na prática</b><ul style="margin:8px 0 0 18px;padding:0">'+trabalhoNaPratica(item).map((x)=>'<li>'+escaparHtml(x)+'</li>').join("")+'</ul></div>'
     +'<div class="mentor-box"><b>Onde a TM precisa se atentar</b><ul style="margin:8px 0 0 18px;padding:0">'+atencoesMentor(item).map((x)=>'<li>'+escaparHtml(x)+'</li>').join("")+'</ul></div>'
     +'<div class="mentor-docs" id="mentor-docs">Consultando documentos no PNCP…</div>'
-    +(analise&&analise.status==="pronta"&&analise.resumo?'<div class="mentor-box"><b>✅ Análise completa do Muse</b><br>'+escaparHtml(analise.resumo).replace(/\n/g,"<br>")+'</div>':"")
+    +'<div id="mentor-audio-box"></div>'
     +'<p id="mentor-feedback" style="color:var(--amber);font-weight:700;min-height:1.2em"></p>'
     +'<div class="acoes-avaliacao"><button class="btn btn-mentor" id="mentor-pedir" type="button" style="grid-column:auto">🎧 Pedir varredura completa em áudio ao Muse</button>'
     +'<button class="btn btn-disputar" id="mentor-disputar" type="button" style="grid-column:auto">🚀 Vou disputar este edital</button></div>'
-    +'<p style="color:var(--muted);font-size:.85rem;line-height:1.5;margin-top:10px">Ao pedir, o Muse varre edital, TR e anexos no PNCP, confere CAT/atestado, médico/clínica, subcontratação, prazos, garantia e custos, e te explica em áudio se dá pra entrar e como. Depois de pedir aqui, avisa o Muse na conversa: “parceiro, pedi a análise”.</p>'
+    +'<p style="color:var(--muted);font-size:.85rem;line-height:1.5;margin-top:10px">Ao pedir, o Muse varre edital, TR e anexos no PNCP, confere CAT/atestado, médico/clínica, subcontratação, prazos, garantia e custos, e te explica em áudio se dá pra entrar e como. O áudio da análise aparece aqui mesmo, neste card, sem precisar ir pra conversa.</p>'
   );
+  const renderAudioMentor=()=>{
+    const caixa=$("mentor-audio-box");if(!caixa)return false;
+    const a=analiseDe(item.id);
+    if(a&&a.status==="pronta"){
+      caixa.innerHTML='<div class="mentor-box"><b>✅ Análise completa do Muse</b>'
+        +(a.audio?'<div style="margin:10px 0"><button class="btn btn-mentor" id="mentor-ouvir" type="button" style="grid-column:auto">▶ Ouvir análise em áudio aqui no app</button><audio id="mentor-audio" controls style="width:100%;margin-top:10px" hidden></audio></div>':"")
+        +(a.resumo?escaparHtml(a.resumo).replace(/\n/g,"<br>"):"")+'</div>';
+      const btnOuvir=$("mentor-ouvir");
+      if(btnOuvir)btnOuvir.addEventListener("click",async()=>{
+        btnOuvir.disabled=true;btnOuvir.textContent="Carregando áudio…";
+        try{
+          let pin="";try{pin=localStorage.getItem(CHAVE_PIN_FAMILIA)||"";}catch(e){}
+          if(!pin)pin=pedirPinFamilia();
+          const r=await fetch("/api/disputas?audio="+encodeURIComponent(item.id),{headers:{"X-TM-Pin":pin,"X-TM-Pin-Tipo":"familia"},cache:"no-store"});
+          if(!r.ok)throw new Error("Áudio indisponível ("+r.status+")");
+          const blob=await r.blob();
+          const audio=$("mentor-audio");audio.src=URL.createObjectURL(blob);audio.hidden=false;
+          btnOuvir.textContent="▶ Ouvir análise em áudio aqui no app";btnOuvir.disabled=false;
+          await audio.play();
+        }catch(e){btnOuvir.disabled=false;btnOuvir.textContent="▶ Ouvir análise em áudio aqui no app";alert(e.message||"Não consegui carregar o áudio.");}
+      });
+      return true;
+    }
+    if(a&&a.status==="solicitada"){
+      caixa.innerHTML='<div class="mentor-box">⏳ <b>Varredura em andamento.</b> O Muse está lendo edital, TR e anexos. O áudio aparece aqui neste card quando ficar pronto; você não precisa ir pra conversa.</div>';
+    }
+    return false;
+  };
+  renderAudioMentor();
+  let tentativasMentor=0;
+  const relogioMentor=setInterval(async()=>{
+    tentativasMentor++;
+    if(!$("mentor-audio-box")||tentativasMentor>90){clearInterval(relogioMentor);return;}
+    await sincronizarDisputas(false);
+    if(renderAudioMentor())clearInterval(relogioMentor);
+  },20000);
   $("mentor-disputar").addEventListener("click",()=>abrirDisputa(item));
   const btnPedir=$("mentor-pedir");
-  if(analise&&analise.status==="solicitada"){btnPedir.textContent="⏳ Varredura já pedida — avise o Muse na conversa";}
+  if(analise&&analise.status==="solicitada"){btnPedir.textContent="⏳ Varredura em andamento — áudio aparece aqui";}
   btnPedir.addEventListener("click",async()=>{
     btnPedir.disabled=true;btnPedir.textContent="Pedindo…";
     try{
       await enviarAcaoDisputa({acao:"solicitar_analise",id:String(item.id),analise:{id:String(item.id),orgao:item.orgao,objeto:item.objeto,cidade:item.cidade,categoria:item.categoria||"",valorEstimado:item.valor,prazoCadastro:item.prazo||"",linkEdital:item.linkEdital||"",status:"solicitada",solicitadaEm:new Date().toISOString()}},"familia");
-      btnPedir.textContent="✅ Pedido registrado — avise o Muse na conversa";
-      $("mentor-feedback").textContent="Pedido sincronizado. Agora avisa o Muse: “parceiro, pedi a análise”.";
+      btnPedir.textContent="⏳ Varredura em andamento — áudio aparece aqui";
+      $("mentor-feedback").textContent="Pedido registrado. O Muse varre os documentos e o áudio aparece aqui neste card.";
+      renderAudioMentor();
     }catch(e){
       btnPedir.disabled=false;btnPedir.textContent="🎧 Pedir varredura completa em áudio ao Muse";
       $("mentor-feedback").textContent=e.message||"Não consegui registrar o pedido agora.";
