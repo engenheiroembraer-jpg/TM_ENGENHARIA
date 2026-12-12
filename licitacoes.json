@@ -1,79 +1,32 @@
 [
-    {
-        "id": "46523270000188_2026_604",
-        "categoria": "3. AVCB / CLCB & Projetos de Incêndio",
-        "orgao": "MUNICIPIO DE MOGI DAS CRUZES",
-        "valor": 21383.48,
-        "objeto": "CONTRATAÇÃO DE EMPRESA PARA A PRESTAÇÃO DE SERVIÇOS TÉCNICOS ESPECIALIZADOS DESTINADOS À RENOVAÇÃO DOS AUTOS DE VISTORIA DO CORPO DE BOMBEIROS – AVCB DE 03 (TRÊS) UNIDADES ESPORTIVAS PERTENCENTES AO MUNICÍPIO DE MOGI DAS CRUZES, SOB RESPONSABILIDADE DA SECRETARIA MUNICIPAL DE ESPORTES, LAZER E QUALIDADE DE VIDA.",
-        "cidade": "MOGI DAS CRUZES",
-        "link_edital": "https://pncp.gov.br/app/editais/46523270000188/2026/604",
-        "data_fim": "2026-12-15T10:00:00-03:00",
-        "data_captura": "2026-11-30T12:11:14.667616-03:00"
-    },
-    {
-        "id": "00509968000148_2026_3800",
-        "categoria": "1. Laudos, Programas & Gestão SST",
-        "orgao": "TRIBUNAL SUPERIOR DO TRABALHO",
-        "valor": 88899.96,
-        "objeto": "Contratação de pessoa jurídica especializada para prestação de serviços técnicos de Saúde e Segurança do Trabalho.",
-        "cidade": "SAO PAULO",
-        "link_edital": "https://pncp.gov.br/app/editais/00509968000148/2026/3800",
-        "data_fim": "2026-12-17T11:30:00-03:00",
-        "data_captura": "2026-12-02T02:51:22.289121-03:00"
-    },
-    {
-        "id": "44392215000170_2026_148",
-        "categoria": "1. Laudos, Programas & Gestão SST",
-        "orgao": "UNIVERSIDADE MUNICIPAL DE SAO CAETANO DO SUL",
-        "valor": 0.0,
-        "objeto": "Contratação de empresa especializada para fornecimento de solução de serviços continuados de consultoria e suporte técnico em Segurança, Medicina do Trabalho e Saúde Ocupacional para atendimento às diversas unidades da Universidade Municipal de São Caetano do Sul.",
-        "cidade": "SAO CAETANO DO SUL",
-        "link_edital": "https://pncp.gov.br/app/editais/44392215000170/2026/148",
-        "data_fim": "2026-12-15T08:59:00-03:00",
-        "data_captura": "2026-12-02T03:41:52.758044-03:00"
-    },
-    {
-        "id": "46638714000120_2026_441",
-        "categoria": "1. Laudos, Programas & Gestão SST",
-        "orgao": "MUNICIPIO DE TREMEMBE",
-        "valor": 79807.8,
-        "objeto": "Registro de Preços para futura e eventual contratação de empresa especializada na prestação de serviços para realização de exames médicos ocupacionais periódicos, incluindo exames clínicos, laboratoriais e complementares, em conformidade com o Programa de Controle Médico de Saúde Ocupacional (PCMSO) e com a Norma Regulamentadora nº 7 (NR-7) do Ministério do Trabalho e Emprego, nas condições estabelecidas neste Termo de Referência.",
-        "cidade": "TREMEMBE",
-        "link_edital": "https://pncp.gov.br/app/editais/46638714000120/2026/441",
-        "data_fim": "2026-12-16T09:00:00-03:00",
-        "data_captura": "2026-12-04T22:22:58.223804-03:00"
-    },
-    {
-        "id": "06302492000156_2026_76",
-        "categoria": "3. AVCB / CLCB & Projetos de Incêndio",
-        "orgao": "TRIBUNAL REGIONAL ELEITORAL DE SAO PAULO",
-        "valor": 47642.78,
-        "objeto": "Contratação de empresa especializada para prestação de serviços de engenharia e assessoria técnica visando a renovação/obtenção do Auto de Vistoria do Corpo de Bombeiros (AVCB) e do Certificado de Licenciamento do Corpo de Bombeiros (CLCB) para prédios e cartórios do Tribunal Regional Eleitoral do Estado de São Paulo (TRE-SP), compreendendo desde a elaboração dos laudos até a aprovação pelos órgãos competentes.",
-        "cidade": "SAO PAULO",
-        "link_edital": "https://pncp.gov.br/app/editais/06302492000156/2026/76",
-        "data_fim": "2026-12-18T13:00:00-03:00",
-        "data_captura": "2026-12-04T22:28:20.176864-03:00"
-    },
-    {
-        "id": "45693777000702_2026_197",
-        "categoria": "4. PMOC & Engenharia Mecânica (Laudos / NR-12 / Ancoragem)",
-        "orgao": "URBANIZADORA MUNICIPAL SA URBAM",
-        "valor": 132792.0,
-        "objeto": "Fornecimento e instalação de sistema de ancoragem (linha de vida) em estrutura de telhado metálico",
-        "cidade": "SAO JOSE DOS CAMPOS",
-        "link_edital": "https://pncp.gov.br/app/editais/45693777000702/2026/197",
-        "data_fim": "2026-12-29T09:00:00-03:00",
-        "data_captura": "2026-12-04T23:18:42.874469-03:00"
-    },
-    {
-        "id": "46374500000194_2026_10329",
-        "categoria": "1. Laudos, Programas & Gestão SST",
-        "orgao": "SECRETARIA DE ESTADO DA SAUDE",
-        "valor": 0.0,
-        "objeto": "PRESTAÇÃO DE SERVIÇOS DE SAÚDE E SEGURANÇA NO TRABALHO - PROGRAMA DE CONTROLE MÉDICO DE SAÚDE OCUPACIONAL (PCMSO) e Programa de Gerenciamento de Risco (PGR)",
-        "cidade": "SAO PAULO",
-        "link_edital": "https://pncp.gov.br/app/editais/46374500000194/2026/10329",
-        "data_fim": "2026-12-29T10:00:00-03:00",
-        "data_captura": "2026-12-11T08:25:18.432925-03:00"
-    }
+  {
+    "id": "46638714000120_2026_441",
+    "categoria": "1. Laudos, Programas & Gestão SST",
+    "orgao": "MUNICIPIO DE TREMEMBE",
+    "valor": 79807.8,
+    "objeto": "Registro de Preços para futura e eventual contratação de empresa especializada na prestação de serviços para realização de exames médicos ocupacionais periódicos, incluindo exames clínicos, laboratoriais e complementares, em conformidade com o Programa de Controle Médico de Saúde Ocupacional (PCMSO) e com a Norma Regulamentadora nº 7 (NR-7) do Ministério do Trabalho e Emprego, nas condições estabelecidas neste Termo de Referência.",
+    "cidade": "TREMEMBE",
+    "link_edital": "https://pncp.gov.br/app/editais/46638714000120/2026/441",
+    "data_fim": "2026-12-16T09:00:00-03:00",
+    "data_captura": "2026-12-04T22:22:58.223804-03:00",
+    "verificacao_tm": "a_conferir",
+    "verificacao_motivos": [
+      "subcontratação proibida em objeto com médico/exames: confirmar vínculo formal"
+    ],
+    "modalidade_nome": "Pregão Eletrônico"
+  },
+  {
+    "id": "45693777000702_2026_197",
+    "categoria": "4. PMOC & Engenharia Mecânica (Laudos / NR-12 / Ancoragem)",
+    "orgao": "URBANIZADORA MUNICIPAL SA URBAM",
+    "valor": 132792.0,
+    "objeto": "Fornecimento e instalação de sistema de ancoragem (linha de vida) em estrutura de telhado metálico",
+    "cidade": "SAO JOSE DOS CAMPOS",
+    "link_edital": "https://pncp.gov.br/app/editais/45693777000702/2026/197",
+    "data_fim": "2026-12-29T09:00:00-03:00",
+    "data_captura": "2026-12-04T23:18:42.874469-03:00",
+    "verificacao_tm": "sem_atestado",
+    "verificacao_motivos": [],
+    "modalidade_nome": "Concorrência Eletrônica"
+  }
 ]

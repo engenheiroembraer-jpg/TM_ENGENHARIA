@@ -33,6 +33,8 @@ TETO_MAXIMO_ABSOLUTO = float(os.getenv("TETO_MAXIMO_ABSOLUTO", "150000.0"))
 
 # --- v8: estado da TM (não mudar sem confirmar com o Tales) ---
 TM_TEM_CAT = False  # TM ainda NÃO tem Atestado de Capacidade Técnica (CAT)
+TM_TEM_ATESTADO = False  # atualizar quando a TM conquistar atestados (dizer de quais serviços)
+TM_ACEITA_CONSORCIO = False  # decisão do Wugen: construir a TM sozinho, sem consórcio
 TM_CONSTITUICAO = "21/09/2026"  # empresa com ~3 meses em 10/12/2026
 DRY_RUN = os.getenv("TM_DRY_RUN", "") == "1"  # 1 = teste sem Telegram/Sheets
 
@@ -663,6 +665,98 @@ def verificar_alerta_tr_pncp(cnpj: str, ano, seq, objeto: str) -> str:
     return ("\n" + "\n".join(avisos)) if avisos else ""
 
 
+
+# --- v9: filtro anti-falsa-promessa -------------------------------------------
+# Só entra no aplicativo o que a TM pode disputar HOJE, sem atestado e sem
+# consórcio. O robô baixa os documentos do PNCP e lê o texto antes de publicar.
+PADROES_BLOQUEIO_TM = [
+    (r"(CAPACIDADE TECNICO-OPERACIONAL|CAPACIDADE OPERACIONAL|APTIDAO DA PROPONENTE|"
+     r"ATESTADO\(S\) FORNECIDO\(S\)|ATESTADOS DE CAPACIDADE TECNICA|"
+     r"COMPROVACAO DE CAPACIDADE OPERACIONAL)", "exige atestado de capacidade técnica/operacional"),
+    (r"REGISTRO OU INSCRICAO DO LICITANTE NO CONSELHO REGIONAL DE MEDICINA|"
+     r"REGISTRO.{0,40}CONSELHO REGIONAL DE MEDICINA \(CRM\)", "exige registro da empresa no CRM"),
+    (r"(CREDENCIAMENTO|REGISTRO|CERTIFICACAO).{0,60}INMETRO|INMETRO.{0,60}(CREDENCIAD|REGISTRAD)",
+     "exige credenciamento/certificação INMETRO"),
+]
+PADRAO_SUBCONTRATACAO_PROIBIDA = (
+    r"(NAO SERA ADMITIDA A SUBCONTRATACAO|NAO PODERA SUBCONTRATAR|"
+    r"VEDADA A SUBCONTRATACAO|SUBCONTRATACAO PROIBIDA)"
+)
+MODALIDADES_NOMES = {"8": "Dispensa", "6": "Pregão Eletrônico", "4": "Concorrência",
+                    "5": "Concurso", "7": "Leilão"}
+
+
+def _texto_documentos_pncp(cnpj, ano, seq):
+    """Baixa até 6 documentos do PNCP e devolve o texto extraído (PDF/ZIP)."""
+    import io
+    import zipfile
+    url_arq = f"{URL_PNCP}/pncp-api/v1/orgaos/{cnpj}/compras/{ano}/{seq}/arquivos"
+    resp = fazer_requisicao_humana(url_arq, max_tentativas=2, timeout_req=15.0)
+    if not resp or resp.status_code != 200:
+        return ""
+    try:
+        arquivos = resp.json()
+    except Exception:
+        return ""
+    if not isinstance(arquivos, list) or not arquivos:
+        return ""
+    try:
+        from pypdf import PdfReader
+    except Exception:
+        return ""
+    textos = []
+    for arq in arquivos[:6]:
+        url = arq.get("url") or arq.get("uri") or ""
+        if not url:
+            continue
+        try:
+            r = SESSAO_HTTP.get(url, timeout=60)
+            if r.status_code != 200 or not r.content:
+                continue
+            dados = r.content
+            if dados[:4] == b"%PDF":
+                leitor = PdfReader(io.BytesIO(dados))
+                textos.append("\n".join((pg.extract_text() or "") for pg in leitor.pages))
+            elif dados[:2] == b"PK":
+                with zipfile.ZipFile(io.BytesIO(dados)) as z:
+                    for nome in z.namelist():
+                        if nome.lower().endswith(".pdf"):
+                            leitor = PdfReader(io.BytesIO(z.read(nome)))
+                            textos.append("\n".join((pg.extract_text() or "") for pg in leitor.pages))
+        except Exception:
+            continue
+    return "\n".join(textos)
+
+
+def verificar_documentos_tm(cnpj, ano, seq, objeto):
+    """
+    Retorna (status, motivos):
+    - "bloqueado": documento exige o que a TM não tem hoje (atestado/CRM/INMETRO).
+      Não publica: é falsa promessa para a TM.
+    - "sem_atestado": documentos lidos e nenhum bloqueio encontrado.
+    - "a_conferir": não deu para ler os documentos, ou há ponto que o mentor
+      precisa confirmar (ex.: subcontratação proibida em objeto com médico).
+    """
+    if not (cnpj and ano and seq):
+        return "a_conferir", ["sem identificação PNCP para ler os documentos"]
+    texto = _texto_documentos_pncp(cnpj, ano, seq)
+    if len(texto.strip()) < 500:
+        return "a_conferir", ["documentos não lidos automaticamente"]
+    t = " ".join(remover_acentos(texto).split())
+    motivos = []
+    if not TM_TEM_ATESTADO:
+        for padrao, rotulo in PADROES_BLOQUEIO_TM:
+            if re.search(padrao, t):
+                motivos.append(rotulo)
+    if motivos:
+        return "bloqueado", motivos
+    obj = remover_acentos(objeto or "")
+    if re.search(PADRAO_SUBCONTRATACAO_PROIBIDA, t) and any(
+            k in obj for k in ["PCMSO", "EXAME", "MEDICO", "MEDICINA", "CLINICA", "ASO"]):
+        return "a_conferir", ["subcontratação proibida em objeto com médico/exames: confirmar vínculo formal"]
+    return "sem_atestado", []
+
+
 def processar_edital(edital, ids_processados, stop_loss, oportunidades_novas, origem_tag=""):
     aberto, data_limite_iso = edital_esta_aberto(edital)
     if not aberto:
@@ -726,6 +820,16 @@ def processar_edital(edital, ids_processados, stop_loss, oportunidades_novas, or
     if riscos_tr:
         selo_oportunidade = "🛑 REVISAR_TR (CAT/INMETRO/hidrostático?) — ler TR antes de entrar"
 
+    # v9: anti-falsa-promessa — lê os documentos antes de publicar.
+    verificacao_tm, verificacao_motivos = verificar_documentos_tm(cnpj, ano, seq, objeto)
+    if verificacao_tm == "bloqueado":
+        print(f"   🚫 Descartado (falsa promessa p/ TM sem atestado): {orgao_nome[:35]} | {'; '.join(verificacao_motivos)}", flush=True)
+        return
+    if verificacao_tm == "sem_atestado":
+        selo_oportunidade = "✅ SEM ATESTADO (documentos lidos) — " + selo_oportunidade
+    else:
+        selo_oportunidade = "⏳ A CONFERIR DOCUMENTOS — " + selo_oportunidade
+
     print(f"   🎯 [{categoria}] ({cidade_identificada}): {orgao_nome[:35]} | {txt_valor} | {selo_oportunidade}", flush=True)
 
     enviar_planilha(orgao_nome, valor_estimado, f"[{categoria}] [{selo_oportunidade}] {objeto}", link_direto)
@@ -766,6 +870,10 @@ def processar_edital(edital, ids_processados, stop_loss, oportunidades_novas, or
         "pontuacao": pontuacao,
         "motivo": selo_oportunidade + (" | Riscos TR: " + "; ".join(riscos_tr) if riscos_tr else ""),
         "riscos_tr": riscos_tr,
+        "verificacao_tm": verificacao_tm,
+        "verificacao_motivos": verificacao_motivos,
+        "modalidade_id": mod_id,
+        "modalidade_nome": MODALIDADES_NOMES.get(mod_id, "Licitação"),
     })
 
 

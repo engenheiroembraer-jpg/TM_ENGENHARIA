@@ -41,6 +41,9 @@ button{font:inherit;cursor:pointer}
 .chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;font-size:.74rem;font-weight:700}
 .chip-cidade{background:#e0eaff;color:var(--navy2)}
 .chip-cat{background:#fff7ed;color:var(--orange2);border:1px solid #fed7aa}
+.chip-verificado{background:var(--greenbg);color:var(--green);border:1px solid #bbf7d0}
+.chip-conferir{background:#fef9c3;color:#854d0e;border:1px solid #fde68a}
+.chip-modalidade{background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe}
 .status-aberto{background:var(--greenbg);color:var(--green)}
 .status-perto{background:var(--amberbg);color:var(--amber)}
 .status-urgente{background:var(--redbg);color:var(--red)}
@@ -226,6 +229,9 @@ function normalizar(item){
     valor: parseValor(item.valor),
     cidade: item.cidade || "Cidade não informada",
     categoria: item.categoria || "",
+    verificacao_tm: item.verificacao_tm || "",
+    verificacao_motivos: item.verificacao_motivos || [],
+    modalidade_nome: item.modalidade_nome || "",
     prazo: item.data_fim || item.prazo || item.data || "",
     linkEdital: link
   };
@@ -305,6 +311,12 @@ function cardHtml(item){
   return '<article class="card">'
     +'<div class="card-top"><span class="chip chip-cidade">📍 '+escaparHtml(item.cidade)+'</span><span class="chip '+st.classe+'">'+escaparHtml(st.rotulo)+'</span></div>'
     +(item.categoria?'<div><span class="chip chip-cat">'+escaparHtml(item.categoria)+'</span></div>':'')
+    +'<div style="display:flex;flex-wrap:wrap;gap:6px">'
+    +(item.modalidade_nome?'<span class="chip chip-modalidade">'+escaparHtml(item.modalidade_nome)+'</span>':'')
+    +(item.verificacao_tm==="sem_atestado"?'<span class="chip chip-verificado">✅ Sem atestado — documentos lidos</span>'
+      :item.verificacao_tm==="a_conferir"?'<span class="chip chip-conferir">⏳ A conferir documentos no Mentor</span>'
+      :'<span class="chip chip-conferir">⏳ A conferir documentos no Mentor</span>')
+    +'</div>'
     +'<div><p class="orgao">'+escaparHtml(item.orgao)+'</p><h2 class="objeto" title="'+escaparHtml(item.objeto)+'">'+escaparHtml(item.objeto)+'</h2></div>'
     +'<div class="meta"><div><small>Valor estimado</small><p class="valor">'+escaparHtml(formatarMoeda(item.valor))+'</p></div>'
     +'<div><small>Prazo final</small><p class="prazo">'+escaparHtml(formatarPrazo(item.prazo))+(st.relativo?'<span>'+escaparHtml(st.relativo)+'</span>':'')+'</p></div></div>'
