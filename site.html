@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TM Engenharia &amp; Consultoria SST — Treinamentos NR, AVCB/CLCB e Segurança do Trabalho em São José dos Campos</title>
-<meta name="description" content="Treinamentos NR-33, NR-35, brigada de incêndio e CIPA, AVCB/CLCB, PGR, LTCAT, PCMSO e consultoria em segurança do trabalho em São José dos Campos e Vale do Paraíba. Peça orçamento pelo WhatsApp (12) 99201-1974.">
+<title>TM Engenharia &amp; Consultoria SST — AVCB/CLCB, Projeto de Incêndio, Laudos, Ancoragem e Treinamentos NR em São José dos Campos</title>
+<meta name="description" content="AVCB/CLCB, projeto de prevenção e combate a incêndio, ancoragem e linha de vida, laudos de engenharia mecânica, adequação NR-12, PGR, LTCAT, PCMSO e treinamentos NR-18, NR-33, NR-35, brigada e plataforma elevatória em São José dos Campos e Vale do Paraíba. WhatsApp (12) 99201-1974.">
 <meta name="color-scheme" content="light dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -117,6 +117,8 @@ nav.main a:hover{background:var(--bg-soft)}
 .scard .ic{width:46px;height:46px;border-radius:12px;background:var(--bg-soft);display:grid;place-items:center;color:var(--navy-3)}
 @media (prefers-color-scheme: dark){.scard .ic{color:var(--orange)}}
 .scard .ic svg{width:25px;height:25px}
+.scard.feat .ic{background:rgba(240,125,26,.16);color:var(--orange-d)}
+@media (prefers-color-scheme: dark){.scard.feat .ic{color:var(--orange)}}
 .scard h3{font-size:1.3rem;font-weight:700}
 .scard p{color:var(--muted);font-size:.97rem;flex:1}
 .scard a{font-weight:700;color:var(--green-d);text-decoration:none;padding:8px 0;min-height:40px;display:inline-flex;align-items:center;gap:6px}
@@ -204,8 +206,8 @@ footer a{color:#fff;text-decoration:none;font-weight:600;padding:6px 0;display:i
       </span>
     </a>
     <nav class="main" aria-label="Navegação principal">
-      <a href="#treinamentos">Treinamentos</a>
       <a href="#servicos">Serviços</a>
+      <a href="#treinamentos">Treinamentos</a>
       <a href="#sobre">Sobre</a>
       <a href="#contato">Contato</a>
       <a class="btn btn-wa btn-sm" href="https://wa.me/5512992011974?text=Ol%C3%A1%2C%20TM%20Engenharia!%20Quero%20um%20or%C3%A7amento." target="_blank" rel="noopener">
@@ -222,8 +224,8 @@ footer a{color:#fff;text-decoration:none;font-weight:600;padding:6px 0;display:i
     <div class="wrap hero-grid">
       <div>
         <span class="kicker">São José dos Campos · Vale do Paraíba</span>
-        <h1>Segurança do trabalho <span class="hl">sem dor de cabeça</span> para a sua empresa</h1>
-        <p class="lead">Treinamentos NR-33, NR-35, brigada de incêndio e CIPA com instrutor certificado, AVCB/CLCB, PGR, LTCAT e PCMSO — tudo com engenheiro responsável, do diagnóstico à entrega.</p>
+        <h1>Engenharia, incêndio e SST <span class="hl">sem dor de cabeça</span> para a sua empresa</h1>
+        <p class="lead">AVCB/CLCB e projeto de prevenção e combate a incêndio, ancoragem e linha de vida, laudos de engenharia mecânica, adequação de máquinas (NR-12), documentos de SST e treinamentos NR — tudo com engenheiro responsável, do diagnóstico à entrega.</p>
         <div class="hero-ctas">
           <a class="btn btn-wa" href="https://wa.me/5512992011974?text=Ol%C3%A1%2C%20TM%20Engenharia!%20Quero%20um%20or%C3%A7amento." target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg>
@@ -238,20 +240,31 @@ footer a{color:#fff;text-decoration:none;font-weight:600;padding:6px 0;display:i
     </div>
     <div class="trustbar">
       <div class="wrap">
-        <div class="trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 11.5 2 2 4-4.5"/></svg><span><b>Instrutor certificado</b>NR-33, NR-35 e brigada de incêndio</span></div>
+        <div class="trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 11.5 2 2 4-4.5"/></svg><span><b>AVCB/CLCB e projeto de incêndio</b>Regularização junto ao Corpo de Bombeiros</span></div>
         <div class="trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><span><b>Engenheiro responsável</b>Mecânico e de segurança do trabalho</span></div>
-        <div class="trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3-2 4.5-2 7a4 4 0 0 0 8 0c0-1.5-.8-2.6-1.6-3.8-.3 1-.9 1.7-1.7 2C15.3 6 14 4.2 12 3Z"/><path d="M6.5 13.5A6 6 0 1 0 17.5 13.5"/></svg><span><b>Bombeiro civil</b>Prevenção e combate a incêndio</span></div>
+        <div class="trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3-2 4.5-2 7a4 4 0 0 0 8 0c0-1.5-.8-2.6-1.6-3.8-.3 1-.9 1.7-1.7 2C15.3 6 14 4.2 12 3Z"/><path d="M6.5 13.5A6 6 0 1 0 17.5 13.5"/></svg><span><b>Bombeiro civil profissional</b>Registrado no Via Fácil Bombeiros</span></div>
         <div class="trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg><span><b>Atendimento regional</b>São José dos Campos e Vale do Paraíba</span></div>
       </div>
     </div>
   </div>
 
+  <section id="servicos" class="services">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="tag">Engenharia, prevenção e documentos</span>
+        <h2>AVCB, projeto de incêndio, ancoragem e laudos</h2>
+        <p>Do papel ao campo: regularização do imóvel junto ao Corpo de Bombeiros, projeto de prevenção e combate a incêndio, ancoragem, laudos de engenharia mecânica, adequação de máquinas e os programas de SST exigidos pela fiscalização e pelo eSocial.</p>
+      </div>
+      <div class="svc-grid" id="svcGrid"></div>
+    </div>
+  </section>
+
   <section id="treinamentos">
     <div class="wrap">
       <div class="sec-head">
-        <span class="tag">Nossa especialidade</span>
-        <h2>Treinamentos que a sua equipe realmente aproveita</h2>
-        <p>Formação prática, com instrutor certificado e bombeiro civil, realizada na sua empresa ou em local combinado — com certificado para cada participante.</p>
+        <span class="tag">Treinamentos</span>
+        <h2>Treinamentos NR para a sua equipe</h2>
+        <p>NR-35, NR-33, brigada de incêndio, CIPA, NR-18 e plataforma elevatória: formação prática, com instrutor certificado e bombeiro civil, na sua empresa ou em local combinado — com certificado para cada participante.</p>
       </div>
       <div class="train-grid">
         <div class="train-img">
@@ -282,19 +295,20 @@ footer a{color:#fff;text-decoration:none;font-weight:600;padding:6px 0;display:i
             <p>Formação dos membros da Comissão Interna de Prevenção de Acidentes e de Assédio, do processo eleitoral ao treinamento.</p>
             <a href="https://wa.me/5512992011974?text=Ol%C3%A1%2C%20TM%20Engenharia!%20Quero%20or%C3%A7amento%20de%20treinamento%20de%20CIPA." target="_blank" rel="noopener">Pedir orçamento →</a>
           </article>
+          <article class="tcard">
+            <span class="nr">NR-18</span>
+            <h3>Construção civil</h3>
+            <p>Capacitação para o canteiro de obras: riscos da construção, proteções coletivas, trabalho em altura e responsabilidades de cada função.</p>
+            <a href="https://wa.me/5512992011974?text=Ol%C3%A1%2C%20TM%20Engenharia!%20Quero%20or%C3%A7amento%20de%20treinamento%20NR-18%20(constru%C3%A7%C3%A3o%20civil)." target="_blank" rel="noopener">Pedir orçamento →</a>
+          </article>
+          <article class="tcard">
+            <span class="nr o">PEMT</span>
+            <h3>Plataforma elevatória</h3>
+            <p>Operação segura de plataformas elevatórias móveis de trabalho: inspeção prévia, limites do equipamento, riscos e procedimentos de emergência.</p>
+            <a href="https://wa.me/5512992011974?text=Ol%C3%A1%2C%20TM%20Engenharia!%20Quero%20or%C3%A7amento%20de%20treinamento%20de%20plataforma%20elevat%C3%B3ria%20(PEMT)." target="_blank" rel="noopener">Pedir orçamento →</a>
+          </article>
         </div>
       </div>
-    </div>
-  </section>
-
-  <section id="servicos" class="services">
-    <div class="wrap">
-      <div class="sec-head">
-        <span class="tag">Consultoria e engenharia</span>
-        <h2>Documentos, projetos e laudos em dia</h2>
-        <p>Da regularização do imóvel aos programas de SST exigidos pela fiscalização e pelo eSocial. Toque em um serviço e peça o orçamento direto no WhatsApp.</p>
-      </div>
-      <div class="svc-grid" id="svcGrid"></div>
     </div>
   </section>
 
@@ -352,7 +366,7 @@ footer a{color:#fff;text-decoration:none;font-weight:600;padding:6px 0;display:i
         <div class="step">
           <div class="num">03</div>
           <h3>Execução e entrega</h3>
-          <p>Realizamos o treinamento, projeto ou laudo e entregamos tudo documentado, com orientação para manter a conformidade.</p>
+          <p>Executamos o projeto, o laudo, a adequação ou o treinamento e entregamos tudo documentado, com orientação para manter a conformidade.</p>
         </div>
       </div>
     </div>
@@ -366,13 +380,13 @@ footer a{color:#fff;text-decoration:none;font-weight:600;padding:6px 0;display:i
       <div>
         <span class="tag" style="display:inline-block;font-weight:700;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--orange-d);margin-bottom:10px">Quem atende você</span>
         <h2>Engenharia de segurança com responsável técnico de verdade</h2>
-        <p>A <b>TM Engenharia &amp; Consultoria SST</b> é conduzida por <b>Tales Diego de Almeida Melo</b>, engenheiro mecânico e de segurança do trabalho e bombeiro civil, sediado em São José dos Campos/SP.</p>
-        <p>Aqui você fala direto com quem executa: quem avalia o risco, ministra o treinamento e assina o documento é o próprio engenheiro responsável.</p>
+        <p>A <b>TM Engenharia &amp; Consultoria SST</b> é conduzida por <b>Tales Diego de Almeida Melo</b>, engenheiro mecânico e de segurança do trabalho e bombeiro civil profissional registrado no Via Fácil Bombeiros, sediado em São José dos Campos/SP.</p>
+        <p>Aqui você fala direto com quem executa: quem faz a vistoria, elabora o projeto de incêndio e o laudo, avalia a ancoragem, ministra o treinamento e assina o documento é o próprio engenheiro responsável — no papel e em campo.</p>
         <ul class="cred">
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"/></svg>Engenheiro mecânico</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"/></svg>Engenheiro de segurança do trabalho</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"/></svg>Bombeiro civil</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"/></svg>Instrutor NR-33 e NR-35</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"/></svg>Bombeiro civil profissional — registro Via Fácil</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"/></svg>Instrutor NR-18, NR-33, NR-35 e plataforma elevatória</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"/></svg>Instrutor de prevenção e combate a incêndio</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"/></svg>Base em São José dos Campos/SP</li>
         </ul>
@@ -393,8 +407,16 @@ footer a{color:#fff;text-decoration:none;font-weight:600;padding:6px 0;display:i
           <p class="ans">Não deixe para depois: imóvel sem AVCB/CLCB válido pode ser multado e até interditado. Chame no WhatsApp que avaliamos a situação, verificamos o que precisa ser corrigido e conduzimos a renovação junto ao Corpo de Bombeiros.</p>
         </details>
         <details>
+          <summary>Vocês fazem o projeto de prevenção e combate a incêndio?</summary>
+          <p class="ans">Sim. Elaboramos o projeto técnico de segurança contra incêndio (PCI) e conduzimos a aprovação e a regularização do AVCB/CLCB junto ao Corpo de Bombeiros, indicando as correções necessárias no imóvel.</p>
+        </details>
+        <details>
+          <summary>Preciso de laudo de engenharia mecânica ou de ancoragem. Vocês emitem?</summary>
+          <p class="ans">Sim. Fazemos inspeção em campo e emitimos laudos de engenharia mecânica — máquinas, equipamentos e plataformas elevatórias — e de ancoragem e linha de vida, com responsável técnico engenheiro. Chame no WhatsApp e conte o que precisa ser avaliado.</p>
+        </details>
+        <details>
           <summary>Vocês fazem treinamento na minha empresa?</summary>
-          <p class="ans">Sim. Os treinamentos de NR-33, NR-35, brigada de incêndio e CIPA podem ser realizados na sua empresa, com a realidade da sua operação, ou em local combinado. Cada participante recebe certificado.</p>
+          <p class="ans">Sim. Os treinamentos de NR-35, NR-33, brigada de incêndio, CIPA, NR-18 e plataforma elevatória (PEMT) podem ser realizados na sua empresa, com a realidade da sua operação, ou em local combinado. Cada participante recebe certificado.</p>
         </details>
         <details>
           <summary>Minha empresa é pequena. Preciso mesmo de PGR e PCMSO?</summary>
@@ -477,37 +499,41 @@ function icon(name){
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>';
 }
 var SERVICES = [
-  {icon:"flame", title:"AVCB / CLCB", desc:"Obtenção e renovação do Auto de Vistoria e do Certificado de Licença do Corpo de Bombeiros para o seu imóvel.", msg:"renovação/obtenção de AVCB/CLCB"},
-  {icon:"ruler", title:"Projeto de prevenção a incêndio", desc:"Projeto técnico de segurança contra incêndio (PCI) para aprovação junto ao Corpo de Bombeiros.", msg:"projeto de prevenção a incêndio (PCI)"},
+  {icon:"flame", title:"AVCB / CLCB", desc:"Obtenção e renovação do Auto de Vistoria e do Certificado de Licença do Corpo de Bombeiros, com vistoria e condução de todo o processo.", msg:"renovação/obtenção de AVCB/CLCB"},
+  {icon:"ruler", title:"Projeto de prevenção e combate a incêndio", desc:"Projeto técnico de segurança contra incêndio (PCI) para aprovação junto ao Corpo de Bombeiros, do dimensionamento à entrega.", msg:"projeto de prevenção e combate a incêndio (PCI)"},
+  {icon:"anchor", title:"Ancoragem e linha de vida", desc:"Projeto, instalação, inspeção e laudo de pontos de ancoragem e linhas de vida para trabalho em altura seguro.", msg:"ancoragem / linha de vida"},
+  {icon:"gear", title:"Laudos de engenharia mecânica", desc:"Inspeção e laudo de máquinas, equipamentos e plataformas elevatórias, com responsável técnico engenheiro mecânico.", msg:"laudo de engenharia mecânica"},
+  {icon:"gear", title:"Adequação de máquinas — NR-12", desc:"Apreciação de risco, adequação de proteções e dispositivos de segurança e laudo de conformidade de máquinas e equipamentos.", msg:"adequação de máquinas e equipamentos (NR-12)"},
+  {icon:"doc", title:"NR-18 — Construção civil", desc:"PGR do canteiro de obras, proteções coletivas, treinamentos e adequações de segurança na indústria da construção.", msg:"adequação/treinamento NR-18 (construção civil)"},
+  {icon:"flame", title:"NR-20 — Inflamáveis", desc:"Segurança no manuseio de inflamáveis e combustíveis: classificação das instalações, treinamentos e procedimentos.", msg:"adequação/treinamento NR-20 (inflamáveis e combustíveis)"},
   {icon:"doc", title:"PGR — NR-01", desc:"Programa de Gerenciamento de Riscos: inventário de riscos, plano de ação e atualização conforme a norma.", msg:"elaboração/atualização do PGR (NR-01)"},
   {icon:"doc", title:"LTCAT", desc:"Laudo Técnico das Condições Ambientais do Trabalho, base para aposentadoria especial e eSocial.", msg:"elaboração do LTCAT"},
   {icon:"heart", title:"PCMSO — NR-07", desc:"Programa de Controle Médico de Saúde Ocupacional, com exames e acompanhamento da saúde da equipe.", msg:"elaboração do PCMSO (NR-07)"},
-  {icon:"gear", title:"NR-12 · NR-10 · NR-11", desc:"Segurança em máquinas e equipamentos, instalações elétricas e movimentação de materiais: adequação e laudos.", msg:"adequação NR-12/NR-10/NR-11"},
-  {icon:"anchor", title:"Linha de vida", desc:"Projeto, instalação e inspeção de linhas de vida e pontos de ancoragem para trabalho em altura seguro.", msg:"linha de vida / pontos de ancoragem"},
-  {icon:"ruler", title:"Laudos técnicos", desc:"Laudos de insalubridade, periculosidade e demais avaliações técnicas com responsável engenheiro.", msg:"laudo técnico"},
-  {icon:"gear", title:"NR-18 — Construção civil", desc:"Segurança e saúde no trabalho na indústria da construção: PGR do canteiro, treinamentos e adequações.", msg:"adequação/treinamento NR-18 (construção civil)"},
-  {icon:"flame", title:"NR-20 — Inflamáveis", desc:"Segurança no manuseio de inflamáveis e combustíveis: classificação, treinamentos e procedimentos.", msg:"adequação/treinamento NR-20 (inflamáveis e combustíveis)"},
-  {icon:"doc", title:"Assessoria em SST", desc:"Acompanhamento contínuo da segurança do trabalho da sua empresa, com visitas e suporte ao RH e à operação.", msg:"assessoria mensal em segurança do trabalho"},
-  {icon:"send", title:"eSocial SST", desc:"Envio dos eventos de segurança e saúde do trabalho (S-2210, S-2220 e S-2240) sem dor de cabeça.", msg:"eSocial SST (eventos S-2210, S-2220 e S-2240)"}
+  {icon:"ruler", title:"Laudos de insalubridade e periculosidade", desc:"Avaliação técnica das condições de trabalho e emissão de laudo com responsável engenheiro.", msg:"laudo de insalubridade/periculosidade"},
+  {icon:"send", title:"Assessoria em SST e eSocial", desc:"Acompanhamento contínuo da segurança do trabalho e envio dos eventos de SST do eSocial (S-2210, S-2220 e S-2240).", msg:"assessoria em SST / eSocial"}
 ];
 var grid = document.getElementById("svcGrid");
-SERVICES.forEach(function(s){
+SERVICES.forEach(function(s, i){
   var card = document.createElement("article");
-  card.className = "scard";
+  card.className = "scard" + (i < 4 ? " feat" : "");
   var msg = "Olá, TM Engenharia! Quero orçamento de " + s.msg + ".";
   card.innerHTML = '<div class="ic">' + icon(s.icon) + '</div><h3>' + s.title + '</h3><p>' + s.desc + '</p>' +
     '<a href="' + waLink(msg) + '" target="_blank" rel="noopener">Pedir orçamento →</a>';
   grid.appendChild(card);
 });
 var OPTIONS = [
+  "AVCB / CLCB",
+  "Projeto de prevenção e combate a incêndio",
+  "Ancoragem / linha de vida",
+  "Laudo de engenharia mecânica",
+  "Adequação de máquinas (NR-12)",
+  "PGR / LTCAT / PCMSO",
   "Treinamento NR-35 (altura)",
   "Treinamento NR-33 (espaço confinado)",
   "Brigada de incêndio",
-  "Treinamento de CIPA",
-  "AVCB / CLCB",
-  "PGR / LTCAT / PCMSO",
-  "Linha de vida",
+  "Plataforma elevatória (PEMT)",
   "NR-18 / NR-20",
+  "Treinamento de CIPA",
   "Outro serviço"
 ];
 var selected = OPTIONS[0];
