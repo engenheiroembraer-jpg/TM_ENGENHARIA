@@ -123,7 +123,7 @@ export default async function handler(req, res) {
     const id = texto(corpo.id || corpo.disputa?.id, 120);
     if (!id) return res.status(400).json({ ok: false, erro: "Edital não informado." });
 
-    const acoesFamilia = ["aceitar", "cancelar", "reativar"];
+    const acoesFamilia = ["aceitar", "cancelar", "reativar", "arquivar"];
     const acoesMatriz = ["excluir", "restaurar"];
     if (acoesFamilia.includes(acao) && !ehFamilia && !ehMatriz) {
       return res.status(401).json({ ok: false, erro: "PIN da família incorreto." });
@@ -150,6 +150,15 @@ export default async function handler(req, res) {
       if (!disputa) return res.status(404).json({ ok: false, erro: "Disputa não encontrada." });
       disputa.status = acao === "cancelar" ? "cancelada" : "aguardando_cadastro";
       disputa.atualizadoEm = new Date().toISOString();
+    } else if (acao === "arquivar") {
+      const disputa = estado.disputas.find((d) => d.id === id);
+      if (!disputa) return res.status(404).json({ ok: false, erro: "Disputa não encontrada." });
+      if (disputa.status !== "cancelada") {
+        return res.status(400).json({ ok: false, erro: "Cancele a disputa antes de fechar o card." });
+      }
+      // Fecha o card cancelado da área Disputando em todos os aparelhos,
+      // sem excluir o edital da lista principal.
+      estado.disputas = estado.disputas.filter((d) => d.id !== id);
     } else if (acao === "excluir") {
       const disputa = estado.disputas.find((d) => d.id === id);
       estado.disputas = estado.disputas.filter((d) => d.id !== id);

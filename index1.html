@@ -92,7 +92,7 @@ button{font:inherit;cursor:pointer}
 .disputando h2{font-size:1.05rem;line-height:1.25}
 .disputando .sub{color:#cbd5e1;font-size:.83rem;margin:3px 0 12px}
 .disputando-lista{display:grid;gap:10px}
-.disputa-item{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px}
+.disputa-item{position:relative;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px}
 .disputa-item b{display:block;line-height:1.35}
 .disputa-item p{color:#e2e8f0;font-size:.83rem;margin-top:3px}
 .disputa-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -100,7 +100,9 @@ button{font:inherit;cursor:pointer}
 .sync-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:12px;box-shadow:0 2px 8px rgba(10,31,60,.04)}
 .sync-bar p{font-size:.85rem;color:var(--muted)}
 .sync-bar .btn{min-height:42px;padding:8px 14px;font-size:.83rem}
-.disputa-cancelada{opacity:.78}
+.disputa-cancelada{opacity:.78;padding-right:52px}
+.disputa-fechar{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:1.05rem;font-weight:800;line-height:1;cursor:pointer}
+.disputa-fechar:hover{background:rgba(255,255,255,.25)}
 .chip-cancelada{background:var(--redbg);color:var(--red)}
 .chip-ativa{background:var(--greenbg);color:var(--green)}
 .excluidos{margin-top:12px;border-top:1px solid rgba(255,255,255,.18);padding-top:10px}
@@ -496,7 +498,9 @@ function renderDisputando(){
   caixa.hidden=!lista.length&&!excluidosCache.length;
   listaEl.innerHTML=lista.map((d)=>{
     const cancelada=d.status==="cancelada";
-    return '<div class="disputa-item'+(cancelada?" disputa-cancelada":"")+'"><b>'+escaparHtml(d.orgao||"Órgão não informado")+' · '+escaparHtml(d.cidade||"")+' <span class="chip '+(cancelada?"chip-cancelada":"chip-ativa")+'">'+(cancelada?"cancelada":"disputando")+'</span></b>'
+    return '<div class="disputa-item'+(cancelada?" disputa-cancelada":"")+'">'
+    +(cancelada?'<button class="disputa-fechar" type="button" data-disputa-arquivar="'+escaparHtml(d.id)+'" aria-label="Fechar card cancelado" title="Fechar card cancelado">✕</button>':'')
+    +'<b>'+escaparHtml(d.orgao||"Órgão não informado")+' · '+escaparHtml(d.cidade||"")+' <span class="chip '+(cancelada?"chip-cancelada":"chip-ativa")+'">'+(cancelada?"cancelada":"disputando")+'</span></b>'
     +'<p>'+escaparHtml(d.objeto||"")+'</p>'
     +'<p>📝 Cadastrar proposta até <strong>'+escaparHtml(formatarPrazo(d.prazoCadastro))+'</strong> · 🚀 Sessão/disputa <strong>'+escaparHtml(formatarPrazo(d.dataSessao))+'</strong></p>'
     +'<p>Valor de entrada aceito: <strong>'+escaparHtml(formatarMoeda(d.valorEntrada))+'</strong> · '+(cancelada?"Você voltou atrás; o card continua aqui e dá pra reativar.":"Status: aguardando cadastro")+'</p>'
@@ -528,6 +532,17 @@ function renderDisputando(){
       }else alert(e.message||"Não consegui sincronizar agora.");
     }
   };
+  listaEl.querySelectorAll("[data-disputa-arquivar]").forEach((b)=>b.addEventListener("click",async()=>{
+    if(!confirm("Fechar este card cancelado? Ele some da área Disputando em todos os aparelhos, mas o edital continua na lista abaixo."))return;
+    try{await enviarAcaoDisputa({acao:"arquivar",id:b.dataset.disputaArquivar},"familia");}
+    catch(e){
+      if(e.status===503){
+        salvarDisputas(lerDisputas().filter((d)=>String(d.id)!==String(b.dataset.disputaArquivar)));
+        marcarSyncPendente("⏳ Sincronização aguardando a matriz configurar os PINs. Card fechado só neste aparelho por enquanto.");
+        render();
+      }else alert(e.message||"Não consegui fechar o card agora.");
+    }
+  }));
   listaEl.querySelectorAll("[data-disputa-cancelar]").forEach((b)=>b.addEventListener("click",()=>acaoSimples("cancelar",b.dataset.disputaCancelar,"Cancelar esta disputa? O card continua aparecendo e você pode reativar depois. Eventos já salvos no calendário não são apagados.")));
   listaEl.querySelectorAll("[data-disputa-reativar]").forEach((b)=>b.addEventListener("click",()=>acaoSimples("reativar",b.dataset.disputaReativar,"")));
   listaEl.querySelectorAll("[data-disputa-excluir]").forEach((b)=>b.addEventListener("click",async()=>{
@@ -653,7 +668,7 @@ function abrirDisputaAmarrada(d){
     +'<div class="resumo-linhas"><p><b>Valor de entrada aceito:</b> '+escaparHtml(formatarMoeda(d.valorEntrada))+'</p>'
     +'<p><b>📝 Cadastrar proposta até:</b> '+escaparHtml(formatarPrazo(d.prazoCadastro))+'</p>'
     +'<p><b>🚀 Sessão/disputa:</b> '+escaparHtml(formatarPrazo(d.dataSessao))+'</p></div>'
-    +'<p style="font-size:.9rem;line-height:1.55;margin-bottom:12px">Agora amarre no celular: salve os dois compromissos no Google Calendar ou baixe os alarmes. O arquivo de alarmes já leva aviso de 1 dia e 2 horas para o cadastro, e de 1 dia e <b>30 minutos</b> para a sessão. Ao salvar no Google Calendar, confira se o lembrete ficou como você quer. É pelo calendário que o Muse enxerga a disputa e te avisa.</p>'
+    +'<p style="font-size:.9rem;line-height:1.55;margin-bottom:12px">Agora amarre no celular: salve os dois compromissos no Google Calendar ou baixe os alarmes. O arquivo de alarmes já leva aviso de 1 dia e 2 horas para o cadastro, e de 1 dia e <b>30 minutos</b> para a sessão. Ao salvar no Google Calendar, confira se o lembrete ficou como você quer. A disputa já fica sincronizada para o Muse acompanhar; o calendário é o alarme no seu celular.</p>'
     +'<div class="modal-acoes">'
     +(calCadastro?'<a class="btn btn-proposta" href="'+escaparHtml(calCadastro)+'" target="_blank" rel="noopener">📝 Salvar prazo de cadastro</a>':'')
     +(calSessao?'<a class="btn btn-preco" href="'+escaparHtml(calSessao)+'" target="_blank" rel="noopener">🚀 Salvar sessão no calendário</a>':'')
