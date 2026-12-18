@@ -115,7 +115,7 @@
       }).catch(function (e) {
         btnConfirmar.disabled = false;
         btnConfirmar.textContent = 'Excluir para todos';
-        erro.textContent = e.message || 'Não foi possível excluir agora.'; }); }); }
+        erro.textContent = e.message || 'Não foi possível excluir agora.';
       });
     });
   }
