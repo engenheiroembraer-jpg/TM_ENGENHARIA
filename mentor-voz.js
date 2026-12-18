@@ -1,14 +1,17 @@
-/* TM Engenharia — Mentor: voz humanizada, lucro minimo e rolagem no celular.
-   Carregar ANTES de mentor-varredura.js. Intercepta a fala robotica e
-   relê com a melhor voz pt-BR natural/masculina do aparelho, frases
-   curtas e pausas. Se houver chave de TTS no servidor (/api/mentor-voz),
-   usa audio gerado humanizado com cache por texto/edital; sem chave, cai
-   para a voz local e mantem a transcricao visivel. */
+/* TM Engenharia — Mentor: voz neural gerada, lucro minimo, rolagem celular.
+   Carregar ANTES de mentor-varredura.js.
+   Audio principal: Piper TTS neural pt-BR (voz masculina faber), gerado no
+   proprio aparelho, sem chave paga. Modelo e audios ficam em cache.
+   Nunca usa a voz do Google como principal; speechSynthesis so entra se
+   houver voz pt-BR natural nao-Google e o Piper falhar. Transcricao sempre. */
 (function () {
   'use strict';
   if (window.__tmMentorVoz) return;
   window.__tmMentorVoz = 1;
   var LUCRO_MINIMO_PADRAO = 2500;
+  var VOZ_NEURAL = 'pt_BR-faber-medium';
+  var PIPER_CDN = 'https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.5/dist/piper-tts-web.js';
+
   function lucroMinimo() {
     try { var v = parseFloat(localStorage.getItem('tm_lucro_minimo')); return isFinite(v) && v >= 0 ? v : LUCRO_MINIMO_PADRAO; }
     catch (e) { return LUCRO_MINIMO_PADRAO; }
@@ -29,13 +32,14 @@
     '.mv-alerta-lucro{display:none;margin:10px 0;padding:12px;border-radius:10px;font-weight:700;line-height:1.45}' +
     '.mv-alerta-lucro.vermelho{display:block;background:#7f1d1d;border:2px solid #ef4444;color:#fee2e2}' +
     '.mv-alerta-lucro.ok{display:block;background:#052e16;border:1px solid #22c55e;color:#bbf7d0;font-weight:600}' +
-    '.mv-voz-status{margin:8px 0;color:#93c5fd;font-size:13px;line-height:1.45}';
+    '.mv-voz-status{margin:8px 0;color:#93c5fd;font-size:13px;line-height:1.45}' +
+    '.mv-panel details p{line-height:1.55;margin:8px 0}';
   document.head.appendChild(css);
 
   var ss = window.speechSynthesis || null;
   var origSpeak = ss ? ss.speak.bind(ss) : null;
   var origCancel = ss ? ss.cancel.bind(ss) : null;
-  var audioEl = null, pararFlag = false, filaTimer = null, resumeTimer = null;
+  var audioEl = null, pararFlag = false, filaTimer = null, resumeTimer = null, piperMod = null;
 
   function desbloquearAudio() {
     try {
@@ -44,10 +48,10 @@
       var p = audioEl.play(); if (p && p.catch) p.catch(function () {});
       setTimeout(function () { try { audioEl.pause(); audioEl.muted = false; } catch (e) {} }, 60);
     } catch (e) {}
-    try { if (ss) ss.getVoices(); } catch (e) {}
   }
   function pontuarVoz(v) {
     var n = (v.name + ' ' + v.lang).toLowerCase(), s = 0;
+    if (/google/.test(n)) return -999; /* voz Google: nunca */
     if (/^pt[-_]br/i.test(v.lang)) s += 100;
     else if (/^pt/i.test(v.lang)) s += 35;
     else return -999;
@@ -55,12 +59,10 @@
     if (/antonio|antônio|francisco|daniel|ricardo|felipe|thiago|bruno|male|masculin/.test(n)) s += 45;
     if (/microsoft/.test(n)) s += 25;
     if (/siri/.test(n)) s += 20;
-    if (v.localService === false) s += 10;
-    if (/google/.test(n)) s -= 35;
     if (/francisca|maria|luciana|fernanda|female|femin/.test(n)) s -= 15;
     return s;
   }
-  function melhorVoz() {
+  function melhorVozLocal() {
     if (!ss) return null;
     var cand = (ss.getVoices() || []).map(function (v) { return [pontuarVoz(v), v]; })
       .filter(function (x) { return x[0] > -900; }).sort(function (a, b) { return b[0] - a[0]; });
@@ -86,7 +88,7 @@
       return parseInt(d, 10) + ' de ' + (meses[parseInt(mes, 10) - 1] || mes) + ' de ' + a;
     });
     t = t.replace(/(\d+(?:,\d+)?)\s*%/g, '$1 por cento');
-    var siglas = { PNCP:'P N C P', INMETRO:'Inmetro', AVCB:'A V C B', ART:'A R T', CAT:'C A T', TR:'termo de referência', CNPJ:'C N P J', CPF:'C P F', UASG:'U A S G', NBR:'N B R', ABNT:'A B N T', CREA:'Créa', MEI:'M E I', EPP:'empresa de pequeno porte', ME:'microempresa' };
+    var siglas = { PNCP:'P N C P', SICAF:'Sicaf', INMETRO:'Inmetro', AVCB:'A V C B', ART:'A R T', CAT:'C A T', TR:'termo de referência', CNPJ:'C N P J', CPF:'C P F', UASG:'U A S G', NBR:'N B R', ABNT:'A B N T', CREA:'Créa', MEI:'M E I', EPP:'empresa de pequeno porte', ME:'microempresa' };
     Object.keys(siglas).forEach(function (k) { t = t.replace(new RegExp('\\b' + k + '\\b', 'g'), siglas[k]); });
     t = t.replace(/\b(\d{1,3})\.(\d{3})\b/g, '$1$2');
     t = t.replace(/\s*\/\s*/g, ' ou ').replace(/[()\[\]]/g, ' ')
@@ -98,15 +100,24 @@
     var base = textoFalado(t).match(/[^.!?]+[.!?]?/g) || [], out = [];
     base.forEach(function (f) {
       f = f.trim();
-      while (f.length > 150) {
-        var corte = Math.max(f.lastIndexOf(',', 150), f.lastIndexOf(' ', 150));
-        if (corte < 60) corte = 150;
+      while (f.length > 170) {
+        var corte = Math.max(f.lastIndexOf(',', 170), f.lastIndexOf(' ', 170));
+        if (corte < 60) corte = 170;
         out.push(f.slice(0, corte).trim() + ',');
         f = f.slice(corte).replace(/^[,.\s]+/, '');
       }
       if (f) out.push(f);
     });
     return out;
+  }
+  function blocosDeFala(t) {
+    var frases = frasesCurtas(t), blocos = [], atual = '';
+    frases.forEach(function (f) {
+      if ((atual + ' ' + f).length > 300 && atual) { blocos.push(atual); atual = f; }
+      else atual = atual ? atual + ' ' + f : f;
+    });
+    if (atual) blocos.push(atual);
+    return blocos;
   }
   function painelAtual() { var ps = document.querySelectorAll('.mv-panel'); return ps.length ? ps[ps.length - 1] : null; }
   function statusVoz(panel, msg) {
@@ -129,41 +140,164 @@
     if (origCancel) { try { origCancel(); } catch (e) {} }
   }
   function hashTexto(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return h.toString(36); }
-  function audioGerado(texto, panel) {
+
+  /* ---------- roteiro do mentor, perfil TM ---------- */
+  function pegar(texto, re) { var m = texto.match(re); return m ? m[1].trim() : ''; }
+  function roteiroTM(panel) {
+    if (!panel) return '';
+    var t = panel.textContent.replace(/\s+/g, ' ');
+    var titulo = ((panel.querySelector('.mv-head b') || {}).textContent || 'este edital').replace(/^🧭\s*/, '').trim();
+    var nome = titulo.split(/[—–-]/)[0].trim() || 'este edital';
+    var veredito = pegar(t, /(PODE ENTRAR COM CONDIÇÕES|PODE ENTRAR|DISPUTAR SÓ ACIMA DO PISO|NÃO ENTRAR|SAIR DO EDITAL|ENTRAR COM CAUTELA)/i);
+    var encaixe = pegar(t, /Encaixe[^0-9]*(\d+)\s*%/i);
+    var risco = pegar(t, /Risco\s*(ALTO|MÉDIO|MEDIO|BAIXO)/i);
+    var confianca = pegar(t, /Confiança[^0-9]*(\d+)\s*%/i);
+    var valor = pegar(t, /Valor estimado\s*(R\$[\d.,]+)/i);
+    var encerramento = pegar(t, /Encerramento\s*(\d{2}\/\d{2}\/\d{4})/i);
+    var piso = pegar(t, /Piso de lance\s*(R\$[\d.,]+)/i);
+    var alvo = pegar(t, /Preço-alvo\s*(R\$[\d.,]+)/i);
+    var lucroTxt = pegar(t, /Lucro estimado\s*(R\$[\d.,]+)/i);
+    var lucro = parseBRL(lucroTxt), minimo = lucroMinimo();
+    var docs = pegar(t, /Documentos lidos\s*(\d+\/\d+)/i);
+    var p = [];
+    p.push('Tales, veredito de ' + nome + ': ' + (veredito ? veredito.toLowerCase() : 'analisar com cautela') + '.' +
+      (encaixe ? ' Encaixe de ' + encaixe + ' por cento.' : '') +
+      (risco ? ' Risco ' + risco.toLowerCase() + '.' : '') +
+      (confianca ? ' Confiança da leitura, ' + confianca + ' por cento.' : ''));
+    var dinheiro = 'Dinheiro primeiro.';
+    if (valor) dinheiro += ' Valor estimado, ' + valor + '.';
+    if (piso) dinheiro += ' Piso de lance, ' + piso + '.';
+    if (alvo) dinheiro += ' Preço-alvo, ' + alvo + '.';
+    if (lucroTxt) dinheiro += ' Lucro estimado, ' + lucroTxt + '.';
+    if (isFinite(lucro) && lucro < minimo) {
+      dinheiro += ' Abaixo do seu lucro mínimo de ' + brl(minimo) + '. Neste preço, não fecha. Só dispute subindo o lance ou reduzindo custo, até passar do piso de lucro.';
+    } else if (isFinite(lucro)) {
+      dinheiro += ' Acima do seu lucro mínimo de ' + brl(minimo) + '. O preço fecha, se o escopo estiver sob controle.';
+    }
+    p.push(dinheiro);
+    p.push('O que está a favor da TM: documentos de abertura, ok. Engenharia e CREA, ok. Junta Comercial, ok. SICAF, ok. A base documental da empresa não é o problema.');
+    p.push('Agora, o tendão de Aquiles. A TM não tem atestado de capacidade técnica. Se o edital exigir esse atestado, é ponto de inabilitação. Confira essa exigência antes de gastar tempo com a proposta.');
+    p.push('Certificação especial: faltante. Se ela for exigida e não houver prazo real para obter, não entre. Se houver prazo e custo baixo, trate como condição de entrada, não como detalhe.');
+    p.push('Brigada de incêndio: a TM não tem centro de treinamento próprio. O treinamento precisa ser in loco, no cliente. Se o edital exigir centro próprio, é impedimento. Se aceitar no local do cliente, isso entra no preço como custo e logística.');
+    p.push('Teste hidrostático: a TM não é credenciada. Se esse item estiver no escopo, não assuma como serviço próprio.');
+    p.push('Subcontratação: sua intenção é executar o contrato total, sem subcontratar, sempre que possível. Avalie a exceção com frieza. Subcontratar só o item sem credenciamento pode salvar o contrato, mas apenas se o edital permitir, com margem e responsabilidade claras. Se não permitir, ou se a margem cair abaixo do mínimo, saia.');
+    var fecho = 'Decisão prática.';
+    if (docs) fecho += ' Documentos lidos: ' + docs.replace('/', ' de ') + '.';
+    if (encerramento) fecho += ' Encerramento em ' + encerramento + '.';
+    fecho += ' Antes de lançar, confirme quatro pontos: atestado de capacidade técnica, certificação especial, brigada in loco no cliente e teste hidrostático. Depois, refaça o preço acima do piso de lucro. Sem essas respostas, a recomendação é não entrar.';
+    p.push(fecho);
+    return p.join('\n\n');
+  }
+  function aplicarRoteiro(panel) {
+    var det = panel.querySelector('details');
+    var btn = botaoOuvir(panel);
+    if (!det || !btn) return;
+    if (/^Tales, veredito/.test(det.textContent.replace(/^[^A-Za-zÀ-ÿ]*/, '').replace(/Transcrição[^A-Z]*/i, '').trim())) return;
+    var roteiro = roteiroTM(panel);
+    if (!roteiro) return;
+    var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+    det.innerHTML = '<summary>📝 Transcrição do áudio — roteiro do mentor TM</summary>' +
+      roteiro.split('\n\n').map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
+  }
+
+  /* ---------- audio neural gerado (Piper) + cache ---------- */
+  function cacheAudio(texto) {
+    if (!('caches' in window)) return Promise.resolve(null);
+    return caches.open('tm-mentor-voz-v2').then(function (c) {
+      return c.match('/__mentor-voz/' + hashTexto(texto));
+    }).then(function (hit) { return hit ? hit.blob() : null; }).catch(function () { return null; });
+  }
+  function salvarAudio(texto, blob) {
+    if (!blob || !('caches' in window)) return;
+    caches.open('tm-mentor-voz-v2').then(function (c) {
+      c.put('/__mentor-voz/' + hashTexto(texto), new Response(blob, { headers: { 'Content-Type': blob.type || 'audio/wav' } }));
+    }).catch(function () {});
+  }
+  function audioServidor(texto, panel) {
     try { if (sessionStorage.getItem('tm_voz_sem_chave')) return Promise.resolve(null); } catch (e) {}
-    var chave = '/__mentor-voz/' + hashTexto(texto);
-    var doCache = ('caches' in window)
-      ? caches.open('tm-mentor-voz-v1').then(function (c) { return c.match(chave); }).catch(function () { return null; })
-      : Promise.resolve(null);
-    return doCache.then(function (hit) {
-      if (hit) return hit.blob();
-      var ctrl = ('AbortController' in window) ? new AbortController() : null;
-      var to = ctrl ? setTimeout(function () { ctrl.abort(); }, 20000) : null;
-      var titulo = panel ? ((panel.querySelector('.mv-head b') || {}).textContent || '') : '';
-      return fetch('/api/mentor-voz', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ texto: textoFalado(texto), edital: titulo }),
-        signal: ctrl ? ctrl.signal : undefined
-      }).then(function (r) {
-        if (to) clearTimeout(to);
-        if (r.status === 501) { try { sessionStorage.setItem('tm_voz_sem_chave', '1'); } catch (e) {} return null; }
-        return r.ok ? r.blob() : null;
-      }).then(function (blob) {
-        if (blob && 'caches' in window) {
-          caches.open('tm-mentor-voz-v1').then(function (c) {
-            c.put(chave, new Response(blob, { headers: { 'Content-Type': blob.type || 'audio/mpeg' } }));
-          }).catch(function () {});
-        }
-        return blob;
-      }).catch(function () { if (to) clearTimeout(to); return null; });
+    return fetch('/api/mentor-voz', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ texto: texto, edital: panel ? ((panel.querySelector('.mv-head b') || {}).textContent || '') : '' })
+    }).then(function (r) {
+      if (r.status === 501) { try { sessionStorage.setItem('tm_voz_sem_chave', '1'); } catch (e) {} return null; }
+      return r.ok ? r.blob() : null;
+    }).catch(function () { return null; });
+  }
+  function carregarPiper(panel) {
+    if (piperMod) return Promise.resolve(piperMod);
+    statusVoz(panel, 'Gerando voz neural humanizada no aparelho… Na primeira vez, baixa o modelo de voz uma única vez e guarda em cache.');
+    return import(PIPER_CDN).then(function (mod) {
+      piperMod = mod;
+      var jaTem = mod.stored ? mod.stored() : Promise.resolve([]);
+      return jaTem.then(function (lista) {
+        if (lista && lista.indexOf(VOZ_NEURAL) >= 0) return mod;
+        return mod.download(VOZ_NEURAL, function (prog) {
+          if (prog && prog.total) {
+            var pct = Math.round((prog.loaded / prog.total) * 100);
+            statusVoz(panel, 'Baixando a voz neural pt-BR, uma única vez: ' + pct + ' por cento. Depois fica em cache no aparelho.');
+          }
+        }).then(function () { return mod; });
+      });
+    });
+  }
+  function gerarBloco(texto, panel) {
+    return cacheAudio(texto).then(function (hit) {
+      if (hit && hit.size > 0) return hit;
+      return audioServidor(texto, panel).then(function (blob) {
+        if (blob && blob.size > 0) { salvarAudio(texto, blob); return blob; }
+        return carregarPiper(panel).then(function (mod) {
+          return mod.predict({ text: texto, voiceId: VOZ_NEURAL });
+        }).then(function (wav) { salvarAudio(texto, wav); return wav; });
+      });
+    });
+  }
+  function tocarBlob(blob) {
+    return new Promise(function (res, rej) {
+      if (!audioEl) desbloquearAudio();
+      audioEl.muted = false;
+      audioEl.src = URL.createObjectURL(blob);
+      audioEl.onended = function () { res(); };
+      audioEl.onerror = function () { rej(new Error('audio')); };
+      var p = audioEl.play();
+      if (p && p.catch) p.catch(rej);
+    });
+  }
+  function falarLocal(texto, panel, fim) {
+    if (!ss || !origSpeak) {
+      statusVoz(panel, 'Voz neural indisponível agora e não vou usar a voz do Google. Leia a transcrição abaixo.');
+      return fim();
+    }
+    aguardarVozes().then(function () {
+      var voz = melhorVozLocal();
+      if (!voz) {
+        statusVoz(panel, 'Só há voz do Google neste aparelho, e ela foi recusada. Leia a transcrição abaixo ou toque de novo para gerar a voz neural.');
+        return fim();
+      }
+      statusVoz(panel, '🔊 ' + voz.name + ' (' + voz.lang + '), voz natural do aparelho. Transcrição abaixo.');
+      var frases = frasesCurtas(texto);
+      resumeTimer = setInterval(function () { try { if (ss.speaking && !ss.paused) ss.resume(); } catch (e) {} }, 5000);
+      (function proxima(i) {
+        if (pararFlag || i >= frases.length) return fim();
+        var u = new SpeechSynthesisUtterance(frases[i]);
+        u.lang = 'pt-BR'; u.voice = voz; u.rate = 0.94; u.pitch = 0.92; u.volume = 1;
+        var avancou = false;
+        var avancar = function () {
+          if (avancou) return; avancou = true;
+          filaTimer = setTimeout(function () { proxima(i + 1); }, /[.!?]$/.test(frases[i]) ? 430 : 260);
+        };
+        u.onend = avancar;
+        u.onerror = function () { avancar(); };
+        origSpeak(u);
+      })(0);
     });
   }
   function falarHumanizado(texto, panel, aoFim) {
     panel = panel || painelAtual();
     pararInterno(); pararFlag = false;
+    if (panel) { aplicarRoteiro(panel); var r = roteiroTM(panel); if (r) texto = r; }
     var btn = botaoOuvir(panel);
-    if (btn) btn.textContent = '⏳ Preparando a voz…';
-    statusVoz(panel, 'Preparando a voz do mentor… A transcrição está logo abaixo.');
+    if (btn) btn.textContent = '⏳ Gerando a voz…';
+    statusVoz(panel, 'Gerando a voz neural do mentor… A transcrição está logo abaixo.');
     var terminou = false;
     function fim() {
       if (terminou) return; terminou = true;
@@ -171,56 +305,26 @@
       var b = botaoOuvir(panel); if (b) b.textContent = '▶ Ouvir mentor';
       if (aoFim) { try { aoFim(); } catch (e) {} }
     }
-    function falarLocal() {
-      if (pararFlag || terminou) return fim();
-      if (!ss || !origSpeak) { statusVoz(panel, 'Este aparelho não tem voz disponível. Leia a transcrição abaixo.'); return fim(); }
-      aguardarVozes().then(function () {
-        if (pararFlag) return fim();
-        var voz = melhorVoz();
-        if (!voz) { statusVoz(panel, 'Nenhuma voz em português neste aparelho. Leia a transcrição abaixo.'); return fim(); }
-        var aviso = /google/i.test(voz.name)
-          ? 'É a melhor voz em português deste aparelho; para voz gerada humanizada, configure a chave de TTS no servidor.'
-          : 'Voz natural em português.';
-        statusVoz(panel, '🔊 ' + voz.name + ' (' + voz.lang + '). ' + aviso + ' Transcrição abaixo.');
-        if (btn) btn.textContent = '🔊 Ouvindo…';
-        var frases = frasesCurtas(texto);
-        resumeTimer = setInterval(function () { try { if (ss.speaking && !ss.paused) ss.resume(); } catch (e) {} }, 5000);
-        (function proxima(i) {
-          if (pararFlag || i >= frases.length) return fim();
-          var u = new SpeechSynthesisUtterance(frases[i]);
-          u.lang = 'pt-BR'; u.voice = voz; u.rate = i === 0 ? 0.92 : 0.95; u.pitch = 0.92; u.volume = 1;
-          var avancou = false;
-          var avancar = function () {
-            if (avancou) return; avancou = true;
-            filaTimer = setTimeout(function () { proxima(i + 1); }, /[.!?]$/.test(frases[i]) ? 430 : 260);
-          };
-          u.onend = avancar;
-          u.onerror = function (ev) {
-            if (ev && (ev.error === 'not-allowed' || ev.error === 'audio-busy')) {
-              statusVoz(panel, 'Toque em “Ouvir mentor” para liberar o áudio neste celular. A transcrição está abaixo.');
-              return fim();
-            }
-            avancar();
-          };
-          origSpeak(u);
-        })(0);
-      });
-    }
-    audioGerado(texto, panel).then(function (blob) {
-      if (pararFlag) return fim();
-      if (blob && blob.size > 0) {
-        if (!audioEl) desbloquearAudio();
-        audioEl.muted = false;
-        audioEl.src = URL.createObjectURL(blob);
-        audioEl.onended = fim;
-        audioEl.onerror = function () { falarLocal(); };
-        statusVoz(panel, '🔊 Voz gerada humanizada do mentor. Transcrição abaixo.');
-        if (btn) btn.textContent = '🔊 Ouvindo…';
-        var p = audioEl.play(); if (p && p.catch) p.catch(function () { falarLocal(); });
-        return;
+    var blocos = blocosDeFala(texto);
+    var i = 0;
+    function proximoBloco() {
+      if (pararFlag || i >= blocos.length) {
+        if (!pararFlag) statusVoz(panel, '🔊 Voz neural pt-BR do mentor, gerada no aparelho e guardada em cache. Transcrição acima.');
+        return fim();
       }
-      falarLocal();
-    }).catch(function () { falarLocal(); });
+      var atual = i++;
+      statusVoz(panel, '🔊 Voz neural humanizada do mentor, parte ' + (atual + 1) + ' de ' + blocos.length + '. Transcrição abaixo.');
+      if (btn) btn.textContent = '🔊 Ouvindo…';
+      gerarBloco(blocos[atual], panel)
+        .then(function (blob) { if (pararFlag) return fim(); return tocarBlob(blob); })
+        .then(function () { filaTimer = setTimeout(proximoBloco, 320); })
+        .catch(function () {
+          if (pararFlag) return fim();
+          statusVoz(panel, 'A geração neural falhou agora. Tentando voz natural do aparelho, sem Google…');
+          falarLocal(texto, panel, fim);
+        });
+    }
+    proximoBloco();
   }
   if (ss && origSpeak) {
     var pendentes = [], timerFala = null;
@@ -246,6 +350,7 @@
     } catch (e) {}
   }
 
+  /* ---------- lucro minimo (padrao R$ 2.500) + alerta vermelho ---------- */
   function avaliarLucro(panel) {
     var lucroEl = panel.querySelector('[data-mv-out="lucro"]');
     if (!lucroEl) return;
@@ -298,6 +403,7 @@
       setTimeout(function () { rolarParaPainel(panel); }, 450);
     }
     avaliarLucro(panel);
+    aplicarRoteiro(panel);
   }
   function varrerDom() {
     document.querySelectorAll('.mv-panel').forEach(prepararPainel);
@@ -318,7 +424,15 @@
   window.addEventListener('click', function (e) {
     var btn = e.target && e.target.closest ? e.target.closest('button') : null;
     if (!btn) return;
-    if (btn.matches('[data-mv="refazer"]')) { desbloquearAudio(); return; } if (btn.matches('[data-mv="ouvir"]')) { desbloquearAudio(); e.preventDefault(); e.stopPropagation(); var painel = btn.closest('.mv-panel'); var det = painel ? painel.querySelector('details') : null; var texto = det ? det.textContent.replace(/^[^A-Za-zÀ-ÿ]*/, '').replace(/Transcrição do áudio\s*/i, '') : ''; if (det) det.open = true; if (texto.trim()) falarHumanizado(texto, painel); else statusVoz(painel, 'Transcrição ainda não pronta. Aguarde a varredura terminar.'); return; }
+    if (btn.matches('[data-mv="refazer"]')) { desbloquearAudio(); return; }
+    if (btn.matches('[data-mv="ouvir"]')) {
+      desbloquearAudio(); e.preventDefault(); e.stopPropagation();
+      var painel = btn.closest('.mv-panel');
+      var det = painel ? painel.querySelector('details') : null;
+      if (det) det.open = true;
+      falarHumanizado(painel ? roteiroTM(painel) : '', painel);
+      return;
+    }
     var ehMentor = btn.matches('[data-acao="mentor"], .btn-mentor') || (/mentor/i.test(btn.textContent) && !btn.closest('.mv-panel'));
     if (!ehMentor) return;
     desbloquearAudio();
