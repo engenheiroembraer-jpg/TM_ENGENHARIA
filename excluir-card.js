@@ -141,20 +141,20 @@
     }
   }
 
-  function carregarExcluidos() {
+  var licitacoesCache = null; function atualizarContadores() { var p = licitacoesCache || (licitacoesCache = fetch('/licitacoes.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })); p.then(function (itens) { if (!Array.isArray(itens)) itens = itens.licitacoes || []; var hoje = new Date(); hoje.setHours(0,0,0,0); var ativos = itens.filter(function (i) { var prazo = new Date(i.data_fim || i.data_sessao || i.prazo || ''); return !excluidos.has(String(i.id)) && (isNaN(prazo) || prazo >= hoje); }); function setStat(id, txt) { var el = document.getElementById(id); if (el && el.textContent !== txt) el.textContent = txt; } setStat('stat-count', String(ativos.length)); var total = ativos.reduce(function (s, i) { return s + (Number(i.valor || i.valor_estimado) || 0); }, 0); setStat('stat-total', !total ? 'R$ 0,00' : (total >= 1000000 ? 'R$ ' + (total/1000000).toFixed(2).replace('.', ',') + ' mi' : total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))); var futuros = ativos.map(function (i) { return { i: i, prazo: new Date(i.data_fim || i.data_sessao || i.prazo || '') }; }).filter(function (x) { return !isNaN(x.prazo); }).sort(function (a, b) { return a.prazo - b.prazo; }); if (futuros.length) { setStat('stat-prazo', Math.ceil((futuros[0].prazo - hoje) / 86400000) + ' dias'); setStat('stat-prazo-cidade', (futuros[0].i.cidade || '') + (futuros[0].i.uf ? ' · ' + futuros[0].i.uf : '')); } else { setStat('stat-prazo', '0 dias'); setStat('stat-prazo-cidade', 'nenhum prazo'); } setStat('stat-cidades', String(new Set(ativos.map(function (i) { return i.cidade; }).filter(Boolean)).size)); }); } function carregarExcluidos() {
     return fetch('/api/disputas?cancelados=1', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (dados) {
         if (dados && Array.isArray(dados.ids)) dados.ids.forEach(function (id) { excluidos.add(String(id)); });
       })
       .catch(function () { })
-      .then(function () { inserirCardTeste(); decorar(); });
+      .then(function () { inserirCardTeste(); decorar(); atualizarContadores(); });
   }
 
   var agendado = null;
   new MutationObserver(function () {
     if (agendado) return;
-    agendado = setTimeout(function () { agendado = null; inserirCardTeste(); decorar(); }, 250);
+    agendado = setTimeout(function () { agendado = null; inserirCardTeste(); decorar(); atualizarContadores(); }, 250);
   }).observe(document.documentElement, { childList: true, subtree: true });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', carregarExcluidos);
