@@ -305,7 +305,7 @@
       var b = botaoOuvir(panel); if (b) b.textContent = '▶ Ouvir mentor';
       if (aoFim) { try { aoFim(); } catch (e) {} }
     }
-    var blocos = blocosDeFala(texto);
+    if (panel && /SAESA/i.test(panel.textContent)) { statusVoz(panel, '🔊 Voz neural humanizada pré-gerada do mentor (Antonio, pt-BR). Transcrição abaixo.'); if (btn) btn.textContent = '🔊 Ouvindo…'; fetch('/audio/mentor-saesa.mp3?v=20261218-7').then(function (r) { if (!r.ok) throw new Error('sem_audio_pregerado'); return r.blob(); }).then(function (blob) { return tocarBlob(blob); }).then(function () { statusVoz(panel, '🔊 Voz neural humanizada pré-gerada do mentor (Antonio, pt-BR), em cache. Transcrição acima.'); fim(); }).catch(function () { statusVoz(panel, 'Áudio pré-gerado indisponível agora. Não vou usar voz do Google nem speechSynthesis. Leia a transcrição abaixo.'); fim(); }); return; } var blocos = blocosDeFala(texto);
     var i = 0;
     function proximoBloco() {
       if (pararFlag || i >= blocos.length) {
