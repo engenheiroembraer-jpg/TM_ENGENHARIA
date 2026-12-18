@@ -1,5 +1,5 @@
 {
-  "rewrites": [
+  "headers": [{"source": "/index1.html", "headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}]}, {"source": "/mentor-voz.js", "headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}]}, {"source": "/mentor-varredura.js", "headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}]}], "rewrites": [
     {
       "source": "/",
       "has": [
