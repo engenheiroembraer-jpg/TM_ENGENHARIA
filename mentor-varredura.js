@@ -350,6 +350,36 @@
     return partes.join(' ').replace(/\s+/g, ' ').slice(0, 2400);
   }
 
+  
+  /* ===== Infraestrutura do painel (mesma integração do Cockpit) ===== */
+  function injectStyle() {
+    if (document.getElementById('mv-style')) return;
+    var s = document.createElement('style');
+    s.id = 'mv-style';
+    s.textContent =
+      '.mv-panel{margin:14px 0;padding:14px;border:1px solid #1e3a5f;border-radius:14px;background:#0b1220;color:#e2e8f0;text-align:left;line-height:1.45}' +
+      '.mv-panel h3{margin:0 0 8px;font-size:17px}.mv-status{opacity:.9}.mv-alerta{padding:10px;border-radius:10px;font-weight:800;margin:10px 0}' +
+      '.mv-alerta.verde{background:rgba(34,197,94,.15);color:#4ade80}.mv-alerta.amarelo{background:rgba(234,179,8,.15);color:#facc15}' +
+      '.mv-alerta.vermelho{background:rgba(239,68,68,.15);color:#f87171}.mv-risco{margin:8px 0;padding:8px;border-left:3px solid #38bdf8;background:rgba(56,189,248,.08)}' +
+      '.mv-check{margin:8px 0;padding:8px;border:1px solid #334155;border-radius:8px}.mv-lucro{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}' +
+      '.mv-lucro label{font-size:12px;opacity:.92}.mv-lucro input{width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0}' +
+      '.mv-piso{font-weight:700}.mv-acoes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.mv-acoes button{padding:8px 14px;border-radius:999px;border:0;background:#1d4ed8;color:#fff;font-weight:700;cursor:pointer}' +
+      '.mv-acoes button[data-mv="ouvir"]{background:#7c3aed}.mv-panel details{margin:10px 0}.mv-transcricao{line-height:1.5}';
+    document.head.appendChild(s);
+  }
+  function relabel() {
+    document.querySelectorAll('[data-acao="mentor"]').forEach(function (b) {
+      if (b.textContent.indexOf('Mentor') < 0) b.textContent = '🧭 Mentor';
+    });
+  }
+  function fetchTimeout(url, ms) {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 30000) : null;
+    return fetch(url, ctrl ? { signal: ctrl.signal } : undefined).then(function (r) {
+      if (timer) clearTimeout(timer);
+      return r;
+    }, function (e) { if (timer) clearTimeout(timer); throw e; });
+  }
   function carregarScript(src) {
     return new Promise(function (resolve, reject) {
       var s = document.createElement('script');
@@ -357,6 +387,7 @@
       document.head.appendChild(s);
     });
   }
+  var pdfPromise = null, ocrWorkerPromise = null;
   function garantirPdf() {
     if (!pdfPromise) pdfPromise = carregarScript(PDF_JS).then(function () {
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER;
@@ -364,265 +395,306 @@
     return pdfPromise;
   }
   function garantirOcr() {
-    if (!ocrPromise) ocrPromise = carregarScript(TESSERACT_JS);
-    return ocrPromise;
+    if (!ocrWorkerPromise) ocrWorkerPromise = carregarScript(TESSERACT_JS).then(function () {
+      return window.Tesseract.createWorker ? window.Tesseract.createWorker('por') : null;
+    });
+    return ocrWorkerPromise;
   }
-  function fetchJson(url) {
-    return fetch(url, { headers: { accept: 'application/json' } }).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status + ' em ' + url);
-      return r.json();
+  function ocrCanvas(canvas) {
+    return garantirOcr().then(function (worker) {
+      if (worker && worker.recognize) return worker.recognize(canvas).then(function (r) { return r.data.text || ''; });
+      return window.Tesseract.recognize(canvas, 'por').then(function (r) { return r.data.text || ''; });
     });
   }
-  function extrairCompra(link) {
-    var m = String(link || '').match(/editais\/(\d+)\/(\d{4})\/(\d+)/);
-    return m ? { cnpj: m[1], ano: m[2], sequencial: m[3] } : null;
-  }
-  function baseCompra(c) {
-    return 'https://pncp.gov.br/api/pncp/v1/orgaos/' + c.cnpj + '/compras/' + c.ano + '/' + c.sequencial;
-  }
-  function textoDoPdf(bytes, onProgresso) {
+  function extrairTextoPdf(buffer, orcamento, progresso) {
     return garantirPdf().then(function () {
-      return window.pdfjsLib.getDocument({ data: bytes }).promise;
+      return window.pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
     }).then(function (pdf) {
-      var paginas = [];
-      var fila = Promise.resolve();
-      var precisaOcr = [];
+      var paginas = [], fila = Promise.resolve();
       for (var p = 1; p <= pdf.numPages; p++) {
         (function (num) {
           fila = fila.then(function () {
-            if (onProgresso) onProgresso('Lendo página ' + num + '/' + pdf.numPages + '…');
             return pdf.getPage(num).then(function (page) {
               return page.getTextContent().then(function (tc) {
                 var txt = tc.items.map(function (i) { return i.str; }).join(' ');
                 paginas[num - 1] = txt;
-                if (txt.replace(/\s/g, '').length < 80) precisaOcr.push({ num: num, page: page });
+                if (txt.replace(/\s/g, '').length >= 80 || orcamento.restante <= 0) return null;
+                orcamento.restante--;
+                if (progresso) progresso('PDF digitalizado: OCR da página ' + num + '/' + pdf.numPages + '…');
+                var viewport = page.getViewport({ scale: 2 });
+                var canvas = document.createElement('canvas');
+                canvas.width = viewport.width; canvas.height = viewport.height;
+                return page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise.then(function () {
+                  return ocrCanvas(canvas);
+                }).then(function (ocr) { paginas[num - 1] = ocr; });
               });
             });
           });
         })(p);
       }
-      return fila.then(function () {
-        if (!precisaOcr.length) return paginas.join('\n');
-        return garantirOcr().then(function () {
-          var filaOcr = Promise.resolve();
-          precisaOcr.forEach(function (item) {
-            filaOcr = filaOcr.then(function () {
-              if (onProgresso) onProgresso('PDF digitalizado: OCR da página ' + item.num + '/' + pdf.numPages + '…');
-              var viewport = item.page.getViewport({ scale: 2 });
-              var canvas = document.createElement('canvas');
-              canvas.width = viewport.width; canvas.height = viewport.height;
-              return item.page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise.then(function () {
-                return window.Tesseract.recognize(canvas, 'por');
-              }).then(function (res) {
-                paginas[item.num - 1] = res.data.text || '';
-              });
-            });
-          });
-          return filaOcr.then(function () { return paginas.join('\n'); });
-        });
-      });
+      return fila.then(function () { return paginas.join('\n'); });
     });
   }
-  function lerDocumento(doc, onProgresso) {
-    var chave = 'tm-mentor-doc:' + doc.url;
-    try {
-      var salvo = localStorage.getItem(chave);
-      if (salvo) return Promise.resolve(salvo);
-    } catch (e) {}
-    return fetch('/api/mentor-doc?url=' + encodeURIComponent(doc.url)).then(function (r) {
+  function prioridadeDoc(titulo) {
+    var t = norm(titulo);
+    if (t.indexOf('termo de referencia') >= 0) return 0;
+    if (t.indexOf('especifica') >= 0) return 1;
+    if (t.indexOf('aviso') >= 0 || t.indexOf('edital') >= 0) return 2;
+    if (t.indexOf('anexo') >= 0) return 3;
+    return 4;
+  }
+  function lerDocumento(ids, doc, orcamento, progresso, forcar) {
+    var chaveCache = 'mv-ocr-' + ids.chave + '-' + doc.seq;
+    if (!forcar) {
+      try {
+        var salvo = JSON.parse(localStorage.getItem(chaveCache) || 'null');
+        if (salvo && salvo.texto) return Promise.resolve(salvo.texto);
+      } catch (e) {}
+    }
+    var url = '/api/mentor-doc?cnpj=' + encodeURIComponent(ids.cnpj) + '&ano=' + encodeURIComponent(ids.ano) +
+      '&seq=' + encodeURIComponent(ids.seq) + '&arquivo=' + encodeURIComponent(doc.seq);
+    return fetchTimeout(url, 60000).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status + ' ao baixar documento');
-      return r.json();
-    }).then(function (dados) {
-      var bin = atob(dados.base64);
-      var bytes = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return r.arrayBuffer();
+    }).then(function (buffer) {
+      var bytes = new Uint8Array(buffer);
       var cabecalho = String.fromCharCode.apply(null, Array.prototype.slice.call(bytes, 0, 4));
-      if (cabecalho.indexOf('%PDF') === 0) return textoDoPdf(bytes, onProgresso);
+      if (cabecalho.indexOf('%PDF') === 0) return extrairTextoPdf(buffer, orcamento, progresso);
       return new TextDecoder('utf-8').decode(bytes);
     }).then(function (texto) {
-      try { localStorage.setItem(chave, texto); } catch (e) {}
+      try { localStorage.setItem(chaveCache, JSON.stringify({ texto: texto, em: Date.now() })); } catch (e) {}
       return texto;
     });
   }
-
-  function lista(titulo, itens, cor) {
+  function idsDoBotao(botao) {
+    var bruto = String(botao.getAttribute('data-id') || '');
+    var partes = bruto.split('_');
+    if (partes.length >= 3) return { cnpj: partes[0], ano: partes[1], seq: partes[2], chave: bruto };
+    var card = botao.closest('article') || botao.parentElement;
+    var link = card ? card.querySelector('a[href*="editais/"]') : null;
+    var m = link ? String(link.href).match(/editais\/(\d+)\/(\d{4})\/(\d+)/) : null;
+    return m ? { cnpj: m[1], ano: m[2], seq: m[3], chave: m[1] + '_' + m[2] + '_' + m[3] } : null;
+  }
+  function localDoCard(ids) {
+    var listaLocal = window.licitacoesData || [];
+    for (var i = 0; i < listaLocal.length; i++) {
+      var item = listaLocal[i];
+      if (String(item.id || '') === ids.chave) return item;
+      var link = String(item.link_pncp || item.link_edital || '');
+      if (link.indexOf('/' + ids.cnpj + '/' + ids.ano + '/' + ids.seq) >= 0) return item;
+    }
+    return {};
+  }
+  function mesclarCard(local, compra) {
+    compra = compra || {};
+    var unidade = compra.unidadeOrgao || {};
+    var orgao = compra.orgaoEntidade || {};
+    return {
+      id: local.id || '', categoria: local.categoria || '',
+      objeto: local.objeto || compra.objetoCompra || local.titulo || '',
+      titulo: local.titulo || '',
+      valor: Number(local.valor || compra.valorTotalEstimado || 0),
+      cidade: local.cidade || local.municipio || unidade.municipioNome || '',
+      municipio: local.municipio || unidade.municipioNome || '', uf: local.uf || unidade.ufSigla || '',
+      orgao: local.orgao || orgao.razaoSocial || '', orgao_nome: local.orgao_nome || orgao.razaoSocial || local.orgao || '',
+      numero: local.numero || ((compra.numeroCompra || '') + (compra.anoCompra ? '/' + compra.anoCompra : '')),
+      modalidade_id: Number(local.modalidade_id || compra.modalidadeId || 0),
+      modalidade_nome: local.modalidade_nome || compra.modalidadeNome || '',
+      data_fim: local.data_fim || compra.dataEncerramentoProposta || '',
+      data_sessao: local.data_sessao || compra.dataAberturaProposta || '',
+      link_pncp: local.link_pncp || '', link_edital: local.link_edital || ''
+    };
+  }
+  function listaHtml(titulo, itens) {
     if (!itens.length) return '';
-    return '<div data-mv-secao="' + esc(titulo) + '" style="margin:10px 0"><strong style="color:' + cor + '">' + esc(titulo) + '</strong><ul style="margin:6px 0 0 18px;padding:0">' +
+    return '<div data-mv-secao="' + esc(titulo) + '"><strong>' + esc(titulo) + '</strong><ul style="margin:6px 0 10px 18px;padding:0">' +
       itens.map(function (i) { return '<li style="margin:4px 0">' + esc(i) + '</li>'; }).join('') + '</ul></div>';
   }
-  var STATUS_CHECKLIST = {
-    ok: ['JÁ OK', '#4ade80'], enviar: ['TALES ENVIAR', '#facc15'],
-    confirmar: ['CONFIRMAR', '#facc15'], nao_tem: ['NÃO TEM — BLOQUEIO', '#f87171']
-  };
-  function campoFin(id, rotulo, valor) {
-    return '<label style="display:block;font-size:12px;opacity:.9">' + esc(rotulo) +
-      '<input id="' + id + '" type="number" step="any" value="' + esc(valor) + '" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0"></label>';
+  var STATUS_CHECKLIST = { ok: ['JÁ OK', '#4ade80'], enviar: ['TALES ENVIAR', '#facc15'], confirmar: ['CONFIRMAR', '#facc15'], nao_tem: ['NÃO TEM — BLOQUEIO', '#f87171'] };
+  function campoFin(nome, rotulo, valor) {
+    return '<label>' + esc(rotulo) + '<input data-mv-in="' + nome + '" type="number" step="any" value="' + esc(valor) + '"></label>';
   }
   function render(panel, card, dados, a) {
-    var corVeredito = a.veredito === 'NÃO ENTRAR' ? '#f87171' : (a.veredito === 'PODE ENTRAR' ? '#4ade80' : '#facc15');
+    var classe = a.veredito === 'NÃO ENTRAR' ? 'vermelho' : (a.veredito === 'PODE ENTRAR' ? 'verde' : 'amarelo');
     var f = a.financeiro;
-    var checklistHtml = '<div data-mv-secao="Checklist" style="margin:10px 0"><strong>Checklist de documentos deste edital</strong>' +
-      a.checklist.map(function (i) {
-        var st = STATUS_CHECKLIST[i.status] || STATUS_CHECKLIST.confirmar;
-        return '<div style="margin:8px 0;padding:8px;border:1px solid #334155;border-radius:8px">' +
-          '<span style="color:' + st[1] + ';font-weight:700">' + st[0] + '</span> — ' + esc(i.item) +
-          '<div style="opacity:.85;margin-top:3px">' + esc(i.detalhe) + '</div>' +
-          (i.trecho ? '<div style="opacity:.7;margin-top:4px;font-size:12px">Evidência (' + esc(i.documento) + '): “' + esc(i.trecho.slice(0, 280)) + '”</div>' : '') +
-          '</div>';
-      }).join('') + '</div>';
-    var evidenciasHtml = a.evidencias.length
-      ? '<div data-mv-secao="Evidências" style="margin:10px 0"><strong>Evidências nos documentos (trecho literal)</strong>' +
-        a.evidencias.map(function (e) {
-          return '<div style="margin:8px 0;padding:8px;border-left:3px solid #38bdf8;background:rgba(56,189,248,.08)"><strong>' + esc(e.rotulo) + '</strong> — ' + esc(e.documento) + '<div style="margin-top:4px">“' + esc(e.trecho.slice(0, 420)) + '”</div></div>';
-        }).join('') + '</div>'
-      : '<p style="opacity:.8">Nenhum trecho de risco localizado nos documentos lidos deste edital.</p>';
-    var docsHtml = dados.documentos.length
-      ? '<p style="opacity:.85">Documentos varridos deste card: ' + dados.documentos.map(function (d) { return esc(d.titulo); }).join(' · ') + ' (' + a.totalCaracteres.toLocaleString('pt-BR') + ' caracteres lidos).</p>'
-      : '<p style="color:#facc15">Nenhum documento localizado no PNCP para este card — análise só pelo objeto.</p>';
-    var itensHtml = dados.itens && dados.itens.length
-      ? '<p style="opacity:.85">Itens do PNCP: ' + dados.itens.slice(0, 12).map(function (i) { return esc(i.descricao || i.nome || ''); }).filter(Boolean).join(' · ') + '</p>' : '';
-    panel.querySelector('.tm-mentor-conteudo').innerHTML =
-      '<div data-mv-secao="Veredito" style="font-size:20px;font-weight:800;color:' + corVeredito + '">Veredito: ' + esc(a.veredito) + '</div>' +
-      '<p style="opacity:.9">' + esc(card.orgao_nome || card.orgao || '') + ' · ' + esc(a.cidade || 'cidade não informada') +
-      ' · ' + esc(card.modalidade_nome || ROBO.modalidadesNomes[a.modalidadeId] || '') + ' · ' + brl(a.valor) +
+    panel.innerHTML =
+      '<div class="mv-head"><h3>🧭 Mentor TM — ' + esc(card.orgao_nome || card.orgao || 'este edital') + (a.cidade ? ' · ' + esc(a.cidade) : '') + '</h3></div>' +
+      '<div class="mv-alerta ' + classe + '" data-mv-veredito>Veredito: ' + esc(a.veredito) + '</div>' +
+      '<p>' + esc(card.modalidade_nome || ROBO.modalidadesNomes[a.modalidadeId] || '') + ' · ' + brl(a.valor) +
       (card.data_fim || card.data_sessao ? ' · prazo ' + dataBR(card.data_fim || card.data_sessao) : '') + '</p>' +
-      '<p style="opacity:.85">Alinhamento robô: cidade ' + (a.alinhamentoRobo.cidadeOk ? 'no escopo' : 'FORA do escopo') +
+      '<p>Alinhamento robô: cidade ' + (a.alinhamentoRobo.cidadeOk ? 'no escopo' : 'FORA do escopo') +
       ' · modalidade ' + (a.alinhamentoRobo.modalidadeOk ? 'aceita' : 'NÃO aceita') +
       ' · teto ' + brl(ROBO.tetoAbsoluto) + ' ' + (a.alinhamentoRobo.tetoOk ? 'respeitado' : 'ESTOURADO') +
       (a.alinhamentoRobo.palavra ? ' · palavra: ' + esc(a.alinhamentoRobo.palavra) : '') +
       (a.alinhamentoRobo.exclusao ? ' · exclusão citada: ' + esc(a.alinhamentoRobo.exclusao) : '') +
       ' · subcontratação: ' + esc(a.subcontratacao.replace('_', ' ')) + '.</p>' +
-      lista('Por que não entrar', a.bloqueios, '#f87171') +
-      lista('Pode', a.pode, '#4ade80') +
-      lista('Não pode', a.naoPode, '#f87171') +
-      lista('Condições', a.condicoes, '#facc15') +
-      evidenciasHtml + checklistHtml +
-      '<div data-mv-secao="Distância e lucro" style="margin:10px 0"><strong>Base São José dos Campos → ' + esc(a.cidade || '?') + '</strong>' +
-      '<p style="margin:6px 0">' + (a.distanciaKm == null ? 'Distância não estimada automaticamente — confirmar rota e pedágio.' : 'Cerca de ' + a.distanciaKm + ' km por trecho (estimativa rodoviária; confirmar rota/pedágio).') +
-      ' Deslocamento do cenário: ' + brl(f.deslocamento) + '.</p>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
-      campoFin('mv-valor', 'Valor / preço lançado (R$)', f.valor) +
-      campoFin('mv-custo-direto', 'Custo direto (%)', f.custoDiretoPct) +
-      campoFin('mv-impostos', 'Impostos/taxas (%)', f.impostosPct) +
-      campoFin('mv-deslocamento', 'Deslocamento total (R$)', f.deslocamento) +
-      campoFin('mv-outros', 'Outros custos (R$)', f.outrosCustos) +
+      listaHtml('Por que não entrar', a.bloqueios) +
+      listaHtml('Pode', a.pode) + listaHtml('Não pode', a.naoPode) + listaHtml('Condições', a.condicoes) +
+      (a.evidencias.length ? '<div data-mv-secao="Evidências"><strong>Evidências nos documentos (trecho literal)</strong>' +
+        a.evidencias.map(function (e) {
+          return '<div class="mv-risco"><strong>' + esc(e.rotulo) + '</strong> — ' + esc(e.documento) + '<div>“' + esc(e.trecho.slice(0, 420)) + '”</div></div>';
+        }).join('') + '</div>' : '<p>Nenhum trecho de risco localizado nos documentos lidos deste edital.</p>') +
+      '<div data-mv-secao="Checklist"><strong>Checklist de documentos deste edital</strong>' +
+      a.checklist.map(function (i) {
+        var st = STATUS_CHECKLIST[i.status] || STATUS_CHECKLIST.confirmar;
+        return '<div class="mv-check"><span style="color:' + st[1] + ';font-weight:700">' + st[0] + '</span> — ' + esc(i.item) +
+          '<div>' + esc(i.detalhe) + '</div>' +
+          (i.trecho ? '<div style="opacity:.75;font-size:12px">Evidência (' + esc(i.documento) + '): “' + esc(i.trecho.slice(0, 280)) + '”</div>' : '') + '</div>';
+      }).join('') + '</div>' +
+      '<div data-mv-secao="Distância e lucro"><strong>Base São José dos Campos → ' + esc(a.cidade || '?') + '</strong>' +
+      '<p>' + (a.distanciaKm == null ? 'Distância não estimada automaticamente — confirmar rota e pedágio.' : 'Cerca de ' + a.distanciaKm + ' km por trecho (estimativa rodoviária; confirmar rota/pedágio).') + '</p>' +
+      '<div class="mv-lucro">' +
+      campoFin('valor', 'Valor / preço lançado (R$)', f.valor) +
+      campoFin('custoDiretoPct', 'Custo direto (%)', f.custoDiretoPct) +
+      campoFin('impostosPct', 'Impostos/taxas (%)', f.impostosPct) +
+      campoFin('deslocamento', 'Deslocamento total (R$)', f.deslocamento) +
+      campoFin('outrosCustos', 'Outros custos (R$)', f.outrosCustos) +
       '</div>' +
-      '<p style="margin:8px 0">Lucro do cenário: <strong style="color:' + (f.lucro >= f.lucroMinimo ? '#4ade80' : '#f87171') + '">' + brl(f.lucro) + '</strong>' +
-      ' · piso obrigatório ' + brl(f.lucroMinimo) + ' · custo total máximo p/ fechar o piso: <strong>' + brl(f.custoTotalMaximo) + '</strong>.</p>' +
-      '<button type="button" data-mv-recalcular style="padding:8px 14px;border-radius:8px;border:0;background:#0ea5e9;color:#fff;font-weight:700">Recalcular com custos reais</button></div>' +
-      docsHtml + itensHtml +
-      '<details data-mv-secao="Transcrição" style="margin:10px 0"><summary style="cursor:pointer;font-weight:700">Transcrição da voz (gerada deste edital)</summary>' +
-      '<p class="mv-transcricao" style="margin:8px 0;line-height:1.5">' + esc(a.transcricaoVoz) + '</p></details>' +
+      '<p class="mv-piso">Lucro do cenário: <span data-mv-out="lucro">' + brl(f.lucro) + '</span> · piso obrigatório ' + brl(f.lucroMinimo) +
+      ' · custo total máximo p/ fechar o piso: <span data-mv-out="custoMaximo">' + brl(f.custoTotalMaximo) + '</span>.</p></div>' +
+      '<p>Documentos varridos deste card: ' + (dados.documentos.length ? dados.documentos.map(function (d) { return esc(d.titulo); }).join(' · ') : 'nenhum localizado no PNCP') +
+      ' (' + a.totalCaracteres.toLocaleString('pt-BR') + ' caracteres lidos).</p>' +
+      (dados.itens && dados.itens.length ? '<p>Itens do PNCP: ' + dados.itens.slice(0, 12).map(function (i) { return esc(i.descricao || i.nome || ''); }).filter(Boolean).join(' · ') + '</p>' : '') +
+      '<div class="mv-acoes">' +
+      '<button type="button" data-mv="ouvir">🔊 Ouvir Mentor</button>' +
+      '<button type="button" data-mv="parar">⏹ Parar</button>' +
+      '<button type="button" data-mv="refazer">↻ Refazer varredura</button>' +
+      '<button type="button" data-mv="fechar">Fechar</button></div>' +
+      '<details data-mv-secao="Transcrição"><summary>Transcrição da voz (gerada deste edital)</summary>' +
+      '<p class="mv-transcricao">' + esc(a.transcricaoVoz) + '</p></details>' +
       '<p style="opacity:.75;font-size:12px">Análise gerada dos documentos deste card. Confira trechos e checklist antes de propor; custo direto/impostos são cenário editável, não cotação.</p>';
     panel.dataset.tmVeredito = a.veredito;
+    panel._mvAudio = a.transcricaoVoz;
+    panel._mvResultado = a;
     panel._tmAnalise = a;
+    panel._tmCard = card;
+    panel._tmDados = dados;
     window.TM_MENTOR_ANALISES = window.TM_MENTOR_ANALISES || {};
     window.TM_MENTOR_ANALISES[String(card.id || card.numero || a.cidade)] = a;
   }
-
-  function carregar(panel, card) {
-    var conteudo = panel.querySelector('.tm-mentor-conteudo');
-    var compraRef = extrairCompra(card.link_pncp || card.link_edital || '');
-    if (!compraRef) {
-      var semLink = analisarEdital(card, []);
-      panel._tmDados = { documentos: [], itens: [], textos: [] };
-      render(panel, card, panel._tmDados, semLink);
-      return Promise.resolve(semLink);
-    }
-    var chave = compraRef.cnpj + '/' + compraRef.ano + '/' + compraRef.sequencial;
-    if (cache.has(chave)) {
-      var pronto = cache.get(chave);
-      panel._tmDados = pronto.dados;
-      render(panel, card, pronto.dados, analisarEdital(card, pronto.dados.textos));
-      return Promise.resolve(panel._tmAnalise);
-    }
-    conteudo.innerHTML = '<p>🔎 Mentor varrendo os documentos deste edital no PNCP…</p>';
-    var base = baseCompra(compraRef);
-    return Promise.all([
-      fetchJson(base).catch(function () { return {}; }),
-      fetchJson(base + '/itens?pagina=1&tamanhoPagina=100').catch(function () { return []; }),
-      fetchJson(base + '/arquivos').catch(function () { return []; })
-    ]).then(function (res) {
-      var arquivos = Array.isArray(res[2]) ? res[2] : [];
-      var documentos = arquivos.map(function (arq, i) {
-        return {
-          titulo: arq.titulo || arq.nome || ('Documento ' + (i + 1)),
-          url: arq.url || ('https://pncp.gov.br/pncp-api/v1/orgaos/' + compraRef.cnpj + '/compras/' + compraRef.ano + '/' + compraRef.sequencial + '/arquivos/' + (arq.sequencialDocumento || i + 1))
-        };
+  function falar(texto) {
+    try {
+      var ss = window.speechSynthesis;
+      if (!ss) return;
+      ss.cancel();
+      var u = new SpeechSynthesisUtterance(texto);
+      u.lang = 'pt-BR'; u.rate = 0.98;
+      ss.speak(u);
+    } catch (e) {}
+  }
+  function pararFala() { try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {} }
+  function statusPanel(panel, msg) {
+    panel.innerHTML = '<div class="mv-head"><h3>🧭 Mentor TM — varredura deste edital</h3></div><p class="mv-status">' + esc(msg) + '</p>';
+  }
+  function buscarBase(base) {
+    function json(sufixo) {
+      return fetchTimeout(base + sufixo, 30000).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
       });
-      var textos = [];
-      var fila = Promise.resolve();
+    }
+    return Promise.all([
+      json('').catch(function () { return {}; }),
+      json('/itens?pagina=1&tamanhoPagina=100').catch(function () { return []; }),
+      json('/arquivos')
+    ]).then(function (res) {
+      return { compra: res[0], itens: Array.isArray(res[1]) ? res[1] : [], arquivos: Array.isArray(res[2]) ? res[2] : [] };
+    });
+  }
+  function executar(panel, ids, forcar) {
+    panel._mvIds = ids;
+    statusPanel(panel, '🔎 Mentor varrendo os documentos deste edital no PNCP…');
+    var bases = [
+      'https://pncp.gov.br/api/consulta/v1/orgaos/' + ids.cnpj + '/compras/' + ids.ano + '/' + ids.seq,
+      'https://pncp.gov.br/pncp-api/v1/orgaos/' + ids.cnpj + '/compras/' + ids.ano + '/' + ids.seq
+    ];
+    return buscarBase(bases[0]).catch(function () { return buscarBase(bases[1]); }).then(function (res) {
+      var documentos = res.arquivos.map(function (arq, i) {
+        return {
+          seq: arq.sequencialDocumento || arq.sequencial || (i + 1),
+          titulo: arq.titulo || arq.nome || ('Documento ' + (i + 1))
+        };
+      }).sort(function (x, y) { return prioridadeDoc(x.titulo) - prioridadeDoc(y.titulo); });
+      var textos = [], orcamento = { restante: 24 }, fila = Promise.resolve();
       documentos.forEach(function (doc) {
         fila = fila.then(function () {
-          conteudo.innerHTML = '<p>📄 Lendo “' + esc(doc.titulo) + '” deste edital…</p>';
-          return lerDocumento(doc, function (msg) {
-            conteudo.innerHTML = '<p>📄 ' + esc(doc.titulo) + ': ' + esc(msg) + '</p>';
-          }).then(function (texto) {
+          statusPanel(panel, '📄 Lendo “' + doc.titulo + '” deste edital…');
+          return lerDocumento(ids, doc, orcamento, function (msg) {
+            statusPanel(panel, '📄 ' + doc.titulo + ': ' + msg);
+          }, forcar).then(function (texto) {
             textos.push({ titulo: doc.titulo, texto: texto });
           }).catch(function (erro) {
-            textos.push({ titulo: doc.titulo, texto: '' });
             console.warn('[Mentor] documento não lido', doc.titulo, erro);
+            textos.push({ titulo: doc.titulo, texto: '' });
           });
         });
       });
       return fila.then(function () {
-        var dados = { compra: res[0], itens: Array.isArray(res[1]) ? res[1] : [], documentos: documentos, textos: textos };
-        cache.set(chave, { dados: dados });
-        panel._tmDados = dados;
-        render(panel, card, dados, analisarEdital(card, textos));
-        return panel._tmAnalise;
+        var card = mesclarCard(localDoCard(ids), res.compra);
+        var dados = { compra: res.compra, itens: res.itens, documentos: documentos, textos: textos };
+        var analise = analisarEdital(card, textos);
+        render(panel, card, dados, analise);
+        falar(analise.transcricaoVoz);
+        return analise;
       });
     }).catch(function (erro) {
       console.warn('[Mentor] varredura falhou', erro);
+      var card = mesclarCard(localDoCard(ids), {});
+      var dados = { compra: {}, itens: [], documentos: [], textos: [] };
       var provisorio = analisarEdital(card, []);
-      panel._tmDados = { documentos: [], itens: [], textos: [] };
-      render(panel, card, panel._tmDados, provisorio);
+      render(panel, card, dados, provisorio);
       return provisorio;
     });
   }
-
-  function abrirPanel(botao) {
-    var cardEl = botao.closest('[data-card], .card, article, li, section') || botao.parentElement;
-    var panel = cardEl.querySelector('.tm-mentor-panel');
-    if (!panel) {
-      panel = document.createElement('div');
-      panel.className = 'tm-mentor-panel';
-      panel.style.cssText = 'margin:14px 0;padding:14px;border:1px solid #1e3a5f;border-radius:14px;background:#0b1220;color:#e2e8f0;text-align:left';
-      panel.innerHTML = '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center">' +
-        '<strong>🧭 Mentor TM — análise deste edital</strong>' +
-        '<button type="button" class="btn-ouvir-mentor" style="padding:8px 14px;border-radius:999px;border:0;background:#7c3aed;color:#fff;font-weight:700">🔊 Ouvir Mentor</button></div>' +
-        '<div class="tm-mentor-conteudo" style="margin-top:10px;line-height:1.45"></div>';
-      cardEl.appendChild(panel);
-      panel.addEventListener('click', function (ev) {
-        if (!ev.target.closest('[data-mv-recalcular]')) return;
-        var num = function (id) { var el = panel.querySelector('#' + id); return el ? Number(el.value) : 0; };
-        var dados = panel._tmDados || { documentos: [], itens: [], textos: [] };
-        var nova = analisarEdital(panel._tmCard, dados.textos, { financeiro: {
-          valor: num('mv-valor'), custoDiretoPct: num('mv-custo-direto'), impostosPct: num('mv-impostos'),
-          deslocamento: num('mv-deslocamento'), outrosCustos: num('mv-outros')
-        } });
-        render(panel, panel._tmCard, dados, nova);
-      });
+  function aoClicarMentor(botao) {
+    injectStyle();
+    var article = botao.closest('article') || botao.parentElement;
+    var existente = article.querySelector('.mv-panel');
+    if (existente) {
+      existente.style.display = existente.style.display === 'none' ? '' : 'none';
+      if (existente.style.display === 'none') pararFala();
+      return;
     }
-    var card = {};
-    try { card = JSON.parse(botao.dataset.card || cardEl.dataset.card || '{}'); } catch (e) {}
-    if (!card.objeto) {
-      var tituloEl = cardEl.querySelector('h1,h2,h3,h4');
-      card.objeto = tituloEl ? tituloEl.textContent.trim() : '';
+    var ids = idsDoBotao(botao);
+    var panel = document.createElement('div');
+    panel.className = 'mv-panel';
+    article.appendChild(panel);
+    if (!ids) {
+      statusPanel(panel, 'Não localizei CNPJ/ano/sequencial deste card para buscar os documentos no PNCP.');
+      return;
     }
-    panel._tmCard = card;
-    return carregar(panel, card).then(function (a) {
+    executar(panel, ids, false).then(function () {
       panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return a;
     });
   }
-
   document.addEventListener('click', function (ev) {
-    var botao = ev.target.closest('[data-acao="mentor"], .tm-mentor-btn');
-    if (!botao) return;
-    ev.preventDefault();
-    abrirPanel(botao);
+    var botaoMentor = ev.target.closest('[data-acao="mentor"]');
+    if (botaoMentor) { ev.preventDefault(); aoClicarMentor(botaoMentor); return; }
+    var acao = ev.target.closest('[data-mv]');
+    if (!acao) return;
+    var panel = acao.closest('.mv-panel');
+    if (!panel) return;
+    var tipo = acao.getAttribute('data-mv');
+    if (tipo === 'ouvir') { ev.preventDefault(); falar(panel._mvAudio || ''); }
+    else if (tipo === 'parar') { ev.preventDefault(); pararFala(); }
+    else if (tipo === 'fechar') { ev.preventDefault(); pararFala(); panel.style.display = 'none'; }
+    else if (tipo === 'refazer') { ev.preventDefault(); pararFala(); executar(panel, panel._mvIds, true); }
   }, true);
+  document.addEventListener('change', function (ev) {
+    var input = ev.target.closest ? ev.target.closest('[data-mv-in]') : null;
+    if (!input) return;
+    var panel = input.closest('.mv-panel');
+    if (!panel || !panel._tmCard) return;
+    var financeiro = {};
+    panel.querySelectorAll('[data-mv-in]').forEach(function (el) {
+      financeiro[el.getAttribute('data-mv-in')] = Number(el.value);
+    });
+    var dados = panel._tmDados || { documentos: [], itens: [], textos: [] };
+    render(panel, panel._tmCard, dados, analisarEdital(panel._tmCard, dados.textos, { financeiro: financeiro }));
+  }, true);
+  injectStyle();
+  relabel();
+  if (window.MutationObserver) new MutationObserver(relabel).observe(document.documentElement, { childList: true, subtree: true });
 
   window.TM_MENTOR = {
     PERFIL: PERFIL, ROBO: ROBO,
