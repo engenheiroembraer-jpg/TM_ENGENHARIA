@@ -1,0 +1,30 @@
+name: Mentor audio pre-gerado
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'audio/roteiro-*.txt'
+      - '.github/workflows/mentor-audio.yml'
+permissions:
+  contents: write
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar edge-tts
+        run: pip install --upgrade edge-tts
+      - name: Gerar MP3 neural pt-BR Antonio
+        run: |
+          edge-tts --voice pt-BR-AntonioNeural --rate=-6% --pitch=-2Hz --file audio/roteiro-saesa.txt --write-media audio/mentor-saesa.mp3
+          ls -lh audio/mentor-saesa.mp3
+      - name: Commitar audio gerado
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add audio/mentor-saesa.mp3
+          git diff --cached --quiet || git commit -m 'Audio mentor SAESA pre-gerado (AntonioNeural)'
+          git push
