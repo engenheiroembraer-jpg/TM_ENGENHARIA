@@ -99,7 +99,7 @@
       erro.textContent = '';
       fetch('/api/disputas', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-tm-pin': pin, 'x-tm-pin-tipo': 'matriz' },
         body: JSON.stringify({ acao: 'excluir', id: id, pin: pin, perfil: 'matriz', titulo: titulo, orgao: orgao })
       }).then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (dados) {
@@ -115,7 +115,7 @@
       }).catch(function (e) {
         btnConfirmar.disabled = false;
         btnConfirmar.textContent = 'Excluir para todos';
-        erro.textContent = e.message || 'Não foi possível excluir agora.';
+        erro.textContent = e.message || 'Não foi possível excluir agora.'; }); }); }
       });
     });
   }
