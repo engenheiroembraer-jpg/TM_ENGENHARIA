@@ -1,22 +1,20 @@
 /* TM Engenharia — Mentor: voz neural Antonio TRAVADA como única voz.
-   - Voz: pt-BR-AntonioNeural, rate -8%, pitch -2Hz (mesma do áudio pré-gerado
-     que o Tales aprovou), gerada dinamicamente por /api/mentor-voz a partir da
-     transcrição de CADA card (7, 10 ou mais). Sem roteiro fixo.
-   - SEM fallback Piper e SEM speechSynthesis: se a geração Antonio falhar,
-     o Mentor mostra erro e permite tentar de novo — nunca troca para voz ruim.
-   - Cache versionado: tm-mentor-voz-antonio-v3-20261218. Caches antigos
-     (que misturavam áudio Piper) são apagados na carga.
-   Carregar antes ou depois de mentor-varredura.js: o clique em Ouvir e a
-   chamada automática de fala são interceptados e roteados para o Antonio. */
+   pt-BR-AntonioNeural, rate -8%, pitch -2Hz (mesma do áudio pré-gerado
+   aprovado pelo Tales), gerada dinamicamente da transcrição de CADA card
+   (7, 10 ou mais), primeiro no navegador e depois via /api/mentor-voz —
+   sempre a mesma voz Antonio. SEM Piper e SEM speechSynthesis nativo:
+   se falhar, mostra erro e permite tentar de novo, nunca troca de voz.
+   Cache versionado tm-mentor-voz-antonio-v3-20261218; caches antigos
+   com áudio Piper são apagados na carga. */
 (function () {
   'use strict';
   if (window.__tmMentorVoz) return;
   window.__tmMentorVoz = 'antonio-v3-20261218';
-
   var VOZ = 'pt-BR-AntonioNeural';
   var RATE = '-8%';
   var PITCH = '-2Hz';
   var VERSAO_CACHE = 'tm-mentor-voz-antonio-v3-20261218';
+  var CRLF = String.fromCharCode(13, 10);
   var LUCRO_MINIMO_PADRAO = 2500;
 
   function lucroMinimo() {
@@ -29,7 +27,6 @@
     var m = String(t).replace(/\./g, '').match(/-?\d+(?:,\d+)?/);
     return m ? parseFloat(m[0].replace(',', '.')) : NaN;
   }
-
   var css = document.createElement('style');
   css.textContent =
     '.mv-panel{scroll-margin-top:12px}' +
@@ -44,7 +41,6 @@
     '.mv-panel details p{line-height:1.55;margin:8px 0}';
   document.head.appendChild(css);
 
-  /* Apaga caches de versões anteriores (áudio Piper envenenava o cache). */
   try {
     sessionStorage.removeItem('tm_voz_sem_chave');
     if (window.caches && caches.keys) {
@@ -56,7 +52,6 @@
     }
   } catch (e) {}
 
-  /* ===== Texto falado humanizado (siglas, valores e pausas) ===== */
   function textoFalado(t) {
     var s = String(t || '');
     s = s.replace(/R\$\s*([0-9.]+)(?:,([0-9]{2}))?/g, function (_, inteiro, centavos) {
@@ -100,7 +95,6 @@
     return blocos;
   }
 
-  /* ===== Roteiro: transcrição dinâmica DESTE card, sem texto fixo ===== */
   function roteiroTM(panel) {
     if (!panel) return '';
     if (panel._tmAnalise && panel._tmAnalise.transcricaoVoz) return panel._tmAnalise.transcricaoVoz;
@@ -115,15 +109,14 @@
     var texto = roteiroTM(panel);
     var det = panel.querySelector('details');
     if (det) {
-      var pAtual = det.querySelector('.mv-transcricao');
-      if (!pAtual || pAtual.textContent.trim() !== texto.trim()) {
+      var p = det.querySelector('.mv-transcricao');
+      if (!p || p.textContent.trim() !== texto.trim()) {
         det.innerHTML = '<summary>Transcrição da voz Antonio (gerada deste edital)</summary><p class="mv-transcricao"></p>';
         det.querySelector('.mv-transcricao').textContent = texto;
       }
     }
     return texto;
   }
-
   function status(panel, msg) {
     if (!panel) return;
     var el = panel.querySelector('.mv-voz-status');
@@ -136,7 +129,6 @@
     el.textContent = msg;
   }
 
-  /* ===== Geração Antonio (única) com cache versionado ===== */
   function hashTexto(s) {
     var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
     for (var i = 0; i < s.length; i++) {
@@ -153,11 +145,9 @@
   }
   function buscarCache(texto) {
     if (!window.caches) return Promise.resolve(null);
-    return caches.open(VERSAO_CACHE).then(function (cache) {
-      return cache.match(chaveCache(texto));
-    }).then(function (resposta) {
-      return resposta ? resposta.blob() : null;
-    }).catch(function () { return null; });
+    return caches.open(VERSAO_CACHE).then(function (cache) { return cache.match(chaveCache(texto)); })
+      .then(function (resposta) { return resposta ? resposta.blob() : null; })
+      .catch(function () { return null; });
   }
   function guardarCache(texto, blob) {
     if (!window.caches) return Promise.resolve();
@@ -165,32 +155,97 @@
       return cache.put(chaveCache(texto), new Response(blob, { headers: { 'Content-Type': 'audio/mpeg', 'X-TM-Voz': VOZ } }));
     }).catch(function () {});
   }
-  function escXml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');} function timestampEdge(){var d=new Date(),dias=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],meses=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],p=function(n){return String(n).padStart(2,'0');};return dias[d.getUTCDay()]+' '+meses[d.getUTCMonth()]+' '+p(d.getUTCDate())+' '+d.getUTCFullYear()+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes())+':'+p(d.getUTCSeconds())+' GMT+0000 (Coordinated Universal Time)';} function secMsGecBrowser(){var ticks=BigInt(Math.floor(Date.now()/1000)+11644473600)*10000000n;ticks-=ticks%3000000000n;return crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(ticks)+'6A5AA1D4EAFF4E9FB37E23D68491D6F4')).then(function(buf){return Array.prototype.map.call(new Uint8Array(buf),function(b){return b.toString(16).padStart(2,'0');}).join('').toUpperCase();});} function gerarViaEdgeBrowser(texto){return secMsGecBrowser().then(function(gec){return new Promise(function(resolve,reject){var connId=crypto.randomUUID().replace(/-/g,'');var url='wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4&Sec-MS-GEC='+gec+'&Sec-MS-GEC-Version=1-143.0.3650.75&ConnectionId='+connId;var ws=new WebSocket(url);ws.binaryType='arraybuffer';var partes=[],pronto=false;var timer=setTimeout(function(){try{ws.close();}catch(e){}reject(new Error('timeout Edge Antonio no navegador'));},20000);ws.onopen=function(){ws.send('X-Timestamp:'+timestampEdge()+'
-Content-Type:application/json; charset=utf-8
-Path:speech.config
 
-'+JSON.stringify({context:{synthesis:{audio:{metadataoptions:{sentenceBoundaryEnabled:'false',wordBoundaryEnabled:'true'},outputFormat:'audio-24khz-48kbitrate-mono-mp3'}}}}));var ssml="<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='pt-BR'><voice name='"+VOZ+"'><prosody pitch='"+PITCH+"' rate='"+RATE+"' volume='+0%'>"+escXml(texto)+'</prosody></voice></speak>';ws.send('X-RequestId:'+connId+'
-Content-Type:application/ssml+xml
-X-Timestamp:'+timestampEdge()+'Z
-Path:ssml
-
-'+ssml);};ws.onmessage=function(ev){if(typeof ev.data==='string'){if(ev.data.indexOf('Path:turn.end')>=0){pronto=true;clearTimeout(timer);try{ws.close();}catch(e){}var blob=new Blob(partes,{type:'audio/mpeg'});if(blob.size>1000)resolve(blob);else reject(new Error('áudio Antonio vazio no navegador'));}}else{var buffer=new Uint8Array(ev.data);var tamanho=(buffer[0]<<8)|buffer[1];var cabecalho=new TextDecoder().decode(buffer.slice(2,2+tamanho));if(/Path:\s*audio/i.test(cabecalho))partes.push(buffer.slice(2+tamanho));}};ws.onerror=function(){clearTimeout(timer);reject(new Error('Edge Antonio recusou no navegador'));};ws.onclose=function(){if(!pronto&&partes.length){var blob=new Blob(partes,{type:'audio/mpeg'});if(blob.size>1000){clearTimeout(timer);resolve(blob);}}};});});} function gerarBlocoAntonio(texto, tentativa) {
+  function escXml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  }
+  function timestampEdge() {
+    var d = new Date();
+    var dias = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var meses = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    return dias[d.getUTCDay()] + ' ' + meses[d.getUTCMonth()] + ' ' + p(d.getUTCDate()) + ' ' + d.getUTCFullYear() +
+      ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ':' + p(d.getUTCSeconds()) + ' GMT+0000 (Coordinated Universal Time)';
+  }
+  function secMsGecBrowser() {
+    var ticks = BigInt(Math.floor(Date.now() / 1000) + 11644473600) * 10000000n;
+    ticks -= ticks % 3000000000n;
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(ticks) + '6A5AA1D4EAFF4E9FB37E23D68491D6F4'))
+      .then(function (buf) {
+        return Array.prototype.map.call(new Uint8Array(buf), function (b) { return b.toString(16).padStart(2, '0'); }).join('').toUpperCase();
+      });
+  }
+  function gerarViaEdgeBrowser(texto) {
+    return secMsGecBrowser().then(function (gec) {
+      return new Promise(function (resolve, reject) {
+        var connId = crypto.randomUUID().replace(/-/g, '');
+        var url = 'wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1' +
+          '?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4' +
+          '&Sec-MS-GEC=' + gec + '&Sec-MS-GEC-Version=1-143.0.3650.75&ConnectionId=' + connId;
+        var ws = new WebSocket(url);
+        ws.binaryType = 'arraybuffer';
+        var partes = [], pronto = false;
+        var timer = setTimeout(function () {
+          try { ws.close(); } catch (e) {}
+          reject(new Error('timeout Edge Antonio no navegador'));
+        }, 20000);
+        ws.onopen = function () {
+          var config = { context: { synthesis: { audio: { metadataoptions: { sentenceBoundaryEnabled: 'false', wordBoundaryEnabled: 'true' }, outputFormat: 'audio-24khz-48kbitrate-mono-mp3' } } } };
+          ws.send('X-Timestamp:' + timestampEdge() + CRLF + 'Content-Type:application/json; charset=utf-8' + CRLF + 'Path:speech.config' + CRLF + CRLF + JSON.stringify(config));
+          var ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='pt-BR'>" +
+            "<voice name='" + VOZ + "'><prosody pitch='" + PITCH + "' rate='" + RATE + "' volume='+0%'>" +
+            escXml(texto) + '</prosody></voice></speak>';
+          ws.send('X-RequestId:' + connId + CRLF + 'Content-Type:application/ssml+xml' + CRLF + 'X-Timestamp:' + timestampEdge() + 'Z' + CRLF + 'Path:ssml' + CRLF + CRLF + ssml);
+        };
+        ws.onmessage = function (ev) {
+          if (typeof ev.data === 'string') {
+            if (ev.data.indexOf('Path:turn.end') >= 0) {
+              pronto = true;
+              clearTimeout(timer);
+              try { ws.close(); } catch (e) {}
+              var blob = new Blob(partes, { type: 'audio/mpeg' });
+              if (blob.size > 1000) resolve(blob);
+              else reject(new Error('áudio Antonio vazio no navegador'));
+            }
+          } else {
+            var buffer = new Uint8Array(ev.data);
+            var tamanho = (buffer[0] << 8) | buffer[1];
+            var cabecalho = new TextDecoder().decode(buffer.slice(2, 2 + tamanho));
+            if (/Path:\s*audio/i.test(cabecalho)) partes.push(buffer.slice(2 + tamanho));
+          }
+        };
+        ws.onerror = function () { clearTimeout(timer); reject(new Error('Edge Antonio recusou no navegador')); };
+        ws.onclose = function () {
+          if (!pronto && partes.length) {
+            var blob = new Blob(partes, { type: 'audio/mpeg' });
+            if (blob.size > 1000) { clearTimeout(timer); resolve(blob); }
+          }
+        };
+      });
+    });
+  }
+  function gerarViaApi(texto) {
+    return fetch('/api/mentor-voz?v=' + encodeURIComponent(VERSAO_CACHE), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ texto: texto, voz: VOZ, rate: RATE, pitch: PITCH })
+    }).then(function (r) {
+      var vozServidor = r.headers.get('x-tm-voz');
+      if (vozServidor && vozServidor !== VOZ) throw new Error('servidor respondeu com outra voz: ' + vozServidor);
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' ao gerar voz Antonio');
+      return r.blob();
+    });
+  }
+  function gerarBlocoAntonio(texto, tentativa) {
     tentativa = tentativa || 1;
     return buscarCache(texto).then(function (emCache) {
       if (emCache && emCache.size > 1000) return emCache;
-      return gerarViaEdgeBrowser(texto).catch(function () { return fetch('/api/mentor-voz?v=' + encodeURIComponent(VERSAO_CACHE), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ texto: texto, voz: VOZ, rate: RATE, pitch: PITCH })
-      }).then(function (r) {
-        var vozServidor = r.headers.get('x-tm-voz');
-        if (vozServidor && vozServidor !== VOZ) throw new Error('servidor respondeu com outra voz: ' + vozServidor);
-        if (!r.ok) throw new Error('HTTP ' + r.status + ' ao gerar voz Antonio');
-        return r.blob();
-      }).then(function (blob) {
-        if (!blob || blob.size <= 1000) throw new Error('áudio Antonio vazio'); return blob; }).then(function (blob) {
-        return guardarCache(texto, blob).then(function () { return blob; });
-      });
+      return gerarViaEdgeBrowser(texto).catch(function () { return gerarViaApi(texto); })
+        .then(function (blob) {
+          if (!blob || blob.size <= 1000) throw new Error('áudio Antonio vazio');
+          return guardarCache(texto, blob).then(function () { return blob; });
+        });
     }).catch(function (erro) {
       if (tentativa < 3) {
         return new Promise(function (resolve) { setTimeout(resolve, 700 * tentativa); })
@@ -249,7 +304,6 @@ Path:ssml
     });
   }
 
-  /* ===== Lucro mínimo / painel ===== */
   function avaliarLucro(panel) {
     if (!panel || panel.querySelector('.mv-lucro-min')) return;
     var out = panel.querySelector('[data-mv-out="lucro"]');
@@ -285,9 +339,7 @@ Path:ssml
     avaliarLucro(panel);
     aplicarRoteiro(panel);
   }
-  function varrerDom() {
-    document.querySelectorAll('.mv-panel').forEach(prepararPainel);
-  }
+  function varrerDom() { document.querySelectorAll('.mv-panel').forEach(prepararPainel); }
 
   document.addEventListener('click', function (ev) {
     var botao = ev.target.closest ? ev.target.closest('[data-mv]') : null;
@@ -304,8 +356,6 @@ Path:ssml
     }
   }, true);
 
-  /* A varredura chama speechSynthesis ao terminar: roteia para o Antonio e
-     NUNCA chama a voz nativa do aparelho/navegador. */
   try {
     var ss = window.speechSynthesis;
     if (ss && !ss.__tmAntonio) {
@@ -325,6 +375,5 @@ Path:ssml
     new MutationObserver(function () { varrerDom(); })
       .observe(document.documentElement, { childList: true, subtree: true });
   }
-
   window.TM_MENTOR_VOZ = { voz: VOZ, rate: RATE, pitch: PITCH, versaoCache: VERSAO_CACHE, falar: falarHumanizado, parar: pararAudio, roteiro: roteiroTM };
 })();
