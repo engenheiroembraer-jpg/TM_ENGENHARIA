@@ -115,8 +115,8 @@
     var texto = roteiroTM(panel);
     var det = panel.querySelector('details');
     if (det) {
-      var atual = det.textContent.replace(/Transcrição[^A-Z]*/i, '').trim();
-      if (!/^Tales, (veredito|analisei)/i.test(atual)) {
+      var pAtual = det.querySelector('.mv-transcricao');
+      if (!pAtual || pAtual.textContent.trim() !== texto.trim()) {
         det.innerHTML = '<summary>Transcrição da voz Antonio (gerada deste edital)</summary><p class="mv-transcricao"></p>';
         det.querySelector('.mv-transcricao').textContent = texto;
       }
