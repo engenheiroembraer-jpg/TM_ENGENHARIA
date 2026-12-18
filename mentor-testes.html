@@ -145,7 +145,7 @@
     erros: distintas === 10 ? [] : ['esperadas 10 transcrições distintas, obtidas ' + distintas] });
 
   var aprovados = casos.filter(function(c){return !c.erros.length;}).length;
-  var painelSaesa=document.getElementById('teste-audio-saesa'); if(painelSaesa&&casos[0]){painelSaesa._tmAnalise=casos[0].analise; painelSaesa._mvAudio=casos[0].analise.transcricaoVoz; document.getElementById('transcricao-saesa').textContent=casos[0].analise.transcricaoVoz;} document.getElementById('resumo').innerHTML =
+  var painelSaesa=document.getElementById('teste-audio-saesa'); if(painelSaesa&&casos[0]){painelSaesa._tmAnalise=casos[0].analise; painelSaesa._tmCard={id:'59330936000123_2026_36'}; painelSaesa._mvAudio=casos[0].analise.transcricaoVoz; document.getElementById('transcricao-saesa').textContent=casos[0].analise.transcricaoVoz;} document.getElementById('resumo').innerHTML =
     '<strong class="' + (aprovados === casos.length ? 'pass' : 'fail') + '">' + aprovados + '/' + casos.length + ' testes aprovados</strong>';
   document.getElementById('casos').innerHTML = casos.map(function (c) {
     var a = c.analise;
