@@ -147,18 +147,18 @@
     if (!panel) return '';
     var t = panel.textContent.replace(/\s+/g, ' ');
     var titulo = ((panel.querySelector('.mv-head b') || {}).textContent || 'este edital').replace(/^🧭\s*/, '').trim();
-    var nome = titulo.split(/[—–-]/)[0].trim() || 'este edital';
+    var nome = /SAESA/i.test(t) ? 'SAESA' : (titulo.split(/[—–-]/)[0].trim() || 'este edital');
     var veredito = pegar(t, /(PODE ENTRAR COM CONDIÇÕES|PODE ENTRAR|DISPUTAR SÓ ACIMA DO PISO|NÃO ENTRAR|SAIR DO EDITAL|ENTRAR COM CAUTELA)/i);
-    var encaixe = pegar(t, /Encaixe[^0-9]*(\d+)\s*%/i);
+    var encaixe = pegar(t, /encaixe\s*(\d+)\s*\/\s*100/i) || pegar(t, /Encaixe[^0-9]*(\d+)\s*%/i);
     var risco = pegar(t, /Risco\s*(ALTO|MÉDIO|MEDIO|BAIXO)/i);
     var confianca = pegar(t, /Confiança[^0-9]*(\d+)\s*%/i);
-    var valor = pegar(t, /Valor estimado\s*(R\$[\d.,]+)/i);
-    var encerramento = pegar(t, /Encerramento\s*(\d{2}\/\d{2}\/\d{4})/i);
-    var piso = pegar(t, /Piso de lance\s*(R\$[\d.,]+)/i);
-    var alvo = pegar(t, /Preço-alvo\s*(R\$[\d.,]+)/i);
-    var lucroTxt = pegar(t, /Lucro estimado\s*(R\$[\d.,]+)/i);
+    var valor = pegar(t, /Valor estimado:?\s*(R\$ ?[\d.,]+)/i);
+    var encerramento = pegar(t, /Encerramento:?\s*(\d{2}\/\d{2}\/\d{4})/i);
+    var piso = pegar(t, /Piso sem lucro[^R]*(R\$ ?[\d.,]+)/i) || pegar(t, /Piso de lance:?\s*(R\$ ?[\d.,]+)/i);
+    var alvo = pegar(t, /Preço alvo com margem:?\s*(R\$ ?[\d.,]+)/i) || pegar(t, /Preço-alvo:?\s*(R\$ ?[\d.,]+)/i);
+    var lucroTxt = ((panel.querySelector('[data-mv-out="lucro"]') || {}).textContent || '').trim() || pegar(t, /Lucro se fechar[^R]*(R\$ ?[\d.,]+)/i);
     var lucro = parseBRL(lucroTxt), minimo = lucroMinimo();
-    var docs = pegar(t, /Documentos lidos\s*(\d+\/\d+)/i);
+    var docs = pegar(t, /DOCUMENTOS DO PNCP LIDOS \((\d+\/\d+)\)/i) || pegar(t, /Documentos lidos:?\s*(\d+\/\d+)/i);
     var p = [];
     p.push('Tales, veredito de ' + nome + ': ' + (veredito ? veredito.toLowerCase() : 'analisar com cautela') + '.' +
       (encaixe ? ' Encaixe de ' + encaixe + ' por cento.' : '') +
