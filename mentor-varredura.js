@@ -1,13 +1,70 @@
-/* TM Engenharia — Mentor / Varredura no próprio card.
-   Ao clicar em Mentor no card: busca compra, itens e documentos na API do PNCP,
-   lê TR/anexos disponíveis (PDF com texto; PDF digitalizado via OCR pt-BR),
-   analisa CAT/atestado, INMETRO, hidrostático, subcontratação, médico/brigada,
-   prazos, garantia, custos e ME/EPP, mostra veredito, piso/lucro editável,
-   próximos passos e áudio (speechSynthesis pt-BR) dentro do card — sem abrir
-   conversa/modal. Não altera Proposta, Precificação, PNCP, Documentos,
-   cancelados nem o logo: só intercepta o clique data-acao="mentor". */
+/* TM Engenharia — Mentor / Varredura dinâmica por card (alinhado ao robô de licitações).
+   Para CADA card (7, 10 ou quantos houver): busca compra, itens e documentos
+   daquele edital no PNCP, lê TR/anexos (texto ou OCR pt-BR) e gera, só a partir
+   daqueles documentos: veredito assertivo, pode / não pode / condições,
+   evidência em trecho, checklist de documentos do Tales, distância da base
+   (São José dos Campos) e piso de lucro de R$ 2.500. Sem roteiro fixo e sem
+   caso pré-gravado: SAESA é só mais um card analisado pela mesma regra.
+   Perfil Tales: empresa nova (abertura set/2026), sem atestado de capacidade
+   técnica; engenheiro mecânico, segurança do trabalho, bombeiro profissional
+   civil, CREA; documentos de abertura/Junta e SICAF ok; NÃO tem campo de
+   treinamento de brigada e não quer — treinamento só in loco; NÃO tem
+   credenciamento de teste hidrostático/INMETRO. Se o edital exigir certificado
+   especial ou hidrostático sem subcontratação: NÃO ENTRAR. */
 (function () {
   'use strict';
+
+  /* ===== Alinhamento com robo_licitacoes_sjc_8.py (não divergir sem o Tales) ===== */
+  var ROBO = {
+    tetoAbsoluto: 150000,
+    faixaAtencao: 80000,
+    modalidades: [8, 6, 4, 5, 7],
+    modalidadesNomes: { 8: 'Dispensa', 6: 'Pregão Eletrônico', 4: 'Concorrência Eletrônica', 5: 'Concorrência Presencial', 7: 'Pregão Presencial' },
+    cidades: ['SAO JOSE DOS CAMPOS','TAUBATE','JACAREI','PINDAMONHANGABA','GUARATINGUETA','UBATUBA','SAO SEBASTIAO','ILHABELA','CARAGUATATUBA','CACAPAVA','LORENA','CRUZEIRO','APARECIDA','TREMEMBE','SAO LUIZ DO PARAITINGA','CAMPOS DO JORDAO','PARAIBUNA','JAMBEIRO','REDENCAO DA SERRA','NATIVIDADE DA SERRA','SILVEIRAS','CACHOEIRA PAULISTA','CANAS','POTIM','SANTA BRANCA','SALESOPOLIS','QUELUZ','BANANAL','ARAPEI','SAO JOSE DO BARREIRO','SAO PAULO','SANTOS','MOGI DAS CRUZES','SUZANO','ARUJA','SANTA ISABEL','POA','FERRAZ DE VASCONCELOS','ITAQUAQUECETUBA','GUARULHOS','BERTIOGA','CAMPINAS','JUNDIAI','SOROCABA','INDAIATUBA','ATIBAIA','BRAGANCA PAULISTA','SANTO ANDRE','SAO BERNARDO DO CAMPO','SAO CAETANO DO SUL','DIADEMA','MAUA','RIBEIRAO PIRES','OSASCO','BARUERI','COTIA','TABOAO DA SERRA','EMBU DAS ARTES'],
+    palavrasInclusao: ['avcb','clcb','alvara do corpo de bombeiros','projeto tecnico','seguranca contra incendio','brigada de incendio','treinamento de brigada','plano de emergencia','pgr','programa de gerenciamento de riscos','pcmso','ltcat','laudo tecnico','engenharia de seguranca','seguranca do trabalho','extintor','hidrante','alarme de incendio','spda','para-raios','nr-','norma regulamentadora','engenharia mecanica','responsavel tecnico','bombeiro civil'],
+    exclusoesFortes: ['aquisicao de material','compra de material','fornecimento de material','obra civil','reforma predial','limpeza e conservacao','vigilancia patrimonial','locacao de veiculos','desenvolvimento de software','alimentacao escolar','transporte escolar','posto de trabalho','mao de obra exclusiva','nr-13','nr 13','caldeira','vaso de pressao','clinica propria','campo de treinamento proprio']
+  };
+
+  var PERFIL = {
+    base: 'São José dos Campos',
+    abertura: 'setembro/2026',
+    temAtestadoCapacidadeTecnica: false,
+    temCredenciamentoHidrostaticoInmetro: false,
+    temCampoTreinamentoBrigada: false,
+    treinamentoSomenteInLoco: true,
+    documentosJuntaSicafOk: true,
+    formacao: 'engenheiro mecânico, segurança do trabalho e bombeiro profissional civil, com CREA',
+    pisoLucro: 2500,
+    custoKm: 1.2
+  };
+
+  var COORDS = {
+    'SAO JOSE DOS CAMPOS': [-23.2237, -45.9009], 'TAUBATE': [-23.0264, -45.5553],
+    'JACAREI': [-23.3053, -45.9658], 'PINDAMONHANGABA': [-22.9239, -45.4617],
+    'GUARATINGUETA': [-22.8164, -45.1939], 'CACAPAVA': [-23.0996, -45.7063],
+    'LORENA': [-22.7308, -45.1239], 'CRUZEIRO': [-22.5764, -44.9639],
+    'APARECIDA': [-22.8481, -45.2319], 'TREMEMBE': [-22.9572, -45.5447],
+    'CAMPOS DO JORDAO': [-22.7397, -45.5914], 'CACHOEIRA PAULISTA': [-22.6628, -45.0131],
+    'CARAGUATATUBA': [-23.6204, -45.4131], 'UBATUBA': [-23.4339, -45.0711],
+    'SAO SEBASTIAO': [-23.8061, -45.4003], 'ILHABELA': [-23.7783, -45.3581],
+    'SAO PAULO': [-23.5505, -46.6333], 'GUARULHOS': [-23.4538, -46.5333],
+    'MOGI DAS CRUZES': [-23.5225, -46.1883], 'SUZANO': [-23.5428, -46.3108],
+    'SANTOS': [-23.9608, -46.3336], 'CAMPINAS': [-22.9056, -47.0608],
+    'JUNDIAI': [-23.1864, -46.8842], 'SOROCABA': [-23.5015, -47.4526],
+    'INDAIATUBA': [-23.0903, -47.2181], 'ATIBAIA': [-23.1169, -46.5503],
+    'BRAGANCA PAULISTA': [-22.9525, -46.5419], 'SANTO ANDRE': [-23.6639, -46.5383],
+    'SAO BERNARDO DO CAMPO': [-23.6914, -46.5550], 'SAO CAETANO DO SUL': [-23.6239, -46.5548],
+    'DIADEMA': [-23.6864, -46.6203], 'MAUA': [-23.6678, -46.4614],
+    'OSASCO': [-23.5325, -46.7917], 'BARUERI': [-23.5106, -46.8761],
+    'COTIA': [-23.6039, -46.9192], 'TABOAO DA SERRA': [-23.6019, -46.7697],
+    'EMBU DAS ARTES': [-23.6486, -46.8522], 'RIBEIRAO PIRES': [-23.7103, -46.4139],
+    'ARUJA': [-23.3964, -46.3222], 'SANTA ISABEL': [-23.3153, -46.2236],
+    'POA': [-23.5286, -46.3450], 'FERRAZ DE VASCONCELOS': [-23.5408, -46.3689],
+    'ITAQUAQUECETUBA': [-23.4864, -46.3486], 'BERTIOGA': [-23.8539, -46.1389],
+    'PARAIBUNA': [-23.3858, -45.6597], 'JAMBEIRO': [-23.2539, -45.6903],
+    'SANTA BRANCA': [-23.3972, -45.8869], 'SALESOPOLIS': [-23.5322, -45.8469]
+  };
+
   var PDF_JS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
   var PDF_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   var TESSERACT_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
@@ -26,6 +83,7 @@
       return base.length ? base.charAt(0) : ' ';
     }).join('');
   }
+  function cidadeNorm(s) { return norm(s).toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim(); }
   function brl(v) {
     var n = Number(v);
     if (!isFinite(n)) return '—';
@@ -34,590 +92,545 @@
   function dataBR(v) {
     if (!v) return '—';
     var d = new Date(v);
-    if (isNaN(d)) return String(v);
-    return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return isNaN(d.getTime()) ? String(v) : d.toLocaleString('pt-BR');
   }
-  function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : 0; }
-
-  function injectStyle() {
-    if (document.getElementById('mv-style')) return;
-    var st = document.createElement('style');
-    st.id = 'mv-style';
-    st.textContent = [
-      '.mv-panel{grid-column:1/-1;flex:1 1 100%;width:100%;box-sizing:border-box;margin-top:12px;padding:14px;border:1px solid #155e75;border-radius:14px;background:#0f2a43;color:#e2e8f0;font-size:14px;line-height:1.5;text-align:left}',
-      '.mv-panel h3{margin:0 0 8px;font-size:17px;color:#7dd3fc}',
-      '.mv-panel h4{margin:16px 0 6px;font-size:14px;color:#bae6fd;text-transform:uppercase;letter-spacing:.04em}',
-      '.mv-panel p{margin:6px 0}.mv-panel ul,.mv-panel ol{margin:6px 0 6px 20px;padding:0}',
-      '.mv-panel a{color:#7dd3fc;word-break:break-word}',
-      '.mv-verdict{padding:12px;border-radius:12px;font-weight:800;font-size:18px;margin:10px 0}',
-      '.mv-ok{background:#14532d;color:#bbf7d0}.mv-warn{background:#713f12;color:#fde68a}.mv-bad{background:#7f1d1d;color:#fecaca}',
-      '.mv-topic{padding:8px 0;border-top:1px solid rgba(125,211,252,.25)}',
-      '.mv-pill{display:inline-block;padding:1px 8px;border-radius:999px;background:#0c4a6e;color:#bae6fd;font-size:12px;font-weight:700;margin-left:6px}',
-      '.mv-pill.bad{background:#7f1d1d;color:#fecaca}.mv-pill.good{background:#14532d;color:#bbf7d0}.mv-pill.warn{background:#713f12;color:#fde68a}',
-      '.mv-evidence{color:#cbd5e1;font-size:13px;margin-top:3px}',
-      '.mv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}',
-      '.mv-grid label{font-size:12px;color:#bae6fd;display:block}',
-      '.mv-grid input{width:100%;box-sizing:border-box;margin-top:3px;padding:10px;border-radius:10px;border:1px solid #0369a1;background:#082f49;color:#fff;font-size:16px}',
-      '.mv-btn{min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid #0284c7;background:#0369a1;color:#fff;font-weight:700;cursor:pointer;margin:4px 4px 4px 0}',
-      '.mv-btn.secondary{background:transparent;color:#7dd3fc}',
-      '.mv-status{color:#fde68a;font-weight:700}',
-      '.mv-small{font-size:12px;color:#a8bdd1}',
-      '@media (max-width:560px){.mv-grid{grid-template-columns:1fr 1fr}.mv-verdict{font-size:16px}}'
-    ].join('\n');
-    document.head.appendChild(st);
+  function distanciaSJC(cidade) {
+    var destino = COORDS[cidadeNorm(cidade)];
+    if (!destino) return null;
+    var origem = COORDS['SAO JOSE DOS CAMPOS'];
+    var rad = Math.PI / 180;
+    var dLat = (destino[0] - origem[0]) * rad;
+    var dLon = (destino[1] - origem[1]) * rad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(origem[0] * rad) * Math.cos(destino[0] * rad) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    var reta = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return Math.max(0, Math.round(reta * 1.3));
   }
 
-  function relabel() {
-    document.querySelectorAll('[data-acao="mentor"]').forEach(function (b) {
-      if (!/varredura/i.test(b.textContent || '')) {
-        b.textContent = '🧭 Mentor / Varredura';
-        b.title = 'Buscar documentos no PNCP, ler TR/anexos e ouvir o mentor neste card';
+  function buscar(textos, regex, raio) {
+    for (var i = 0; i < textos.length; i++) {
+      var t = textos[i];
+      var n = norm(t.texto);
+      var m = regex.exec(n);
+      if (m) {
+        var ini = Math.max(0, m.index - (raio || 110));
+        var fim = Math.min(t.texto.length, m.index + m[0].length + (raio || 150));
+        return {
+          documento: t.titulo || ('Documento ' + (i + 1)),
+          trecho: t.texto.slice(ini, fim).replace(/\s+/g, ' ').trim()
+        };
       }
-    });
+    }
+    return null;
   }
 
-  function fetchTimeout(url, ms, opts) {
-    var ctrl = new AbortController();
-    var t = setTimeout(function () { ctrl.abort(); }, ms || 30000);
-    var o = Object.assign({}, opts || {}, { signal: ctrl.signal });
-    return fetch(url, o).finally(function () { clearTimeout(t); });
-  }
-  async function fetchJSON(url) {
-    var r = await fetchTimeout(url, 30000, { headers: { Accept: 'application/json' } });
-    if (!r.ok) throw new Error('HTTP ' + r.status + ' em ' + url);
-    return r.json();
-  }
-  async function fetchJSONFirst(urls) {
-    var last = null;
-    for (var i = 0; i < urls.length; i++) {
-      try { return await fetchJSON(urls[i]); } catch (e) { last = e; }
+  var RE = {
+    atestado: /(atestado(s)? de capacidade tecnica|atestado(s)? tecnico(s)?|comprovacao de aptidao|acervo tecnico|certidao de acervo|\bcat\b[^.]{0,60}(crea|capacidade|acervo)|experiencia (anterior|comprovada|minima)|quantitativo minimo[^.]{0,80}atestado)/,
+    hidrostatico: /(teste hidrostatico|ensaio hidrostatico|reteste hidrostatico|prova hidrostatica)/,
+    inmetroCredenciado: /(inmetro[^.]{0,120}(credenci|registro|certific|conformidade|oficina|extintor|manutencao|recarga)|(credenci|registro|certific)[^.]{0,120}inmetro|oficina credenciada|empresa credenciada|certificado de conformidade|selo (do )?inmetro)/,
+    recargaExtintor: /((recarga|manutencao|recondicionamento)[^.]{0,60}extintor|extintor[^.]{0,60}(recarga|manutencao|recondicionamento))/,
+    certificadoEspecial: /(certificado especial|credenciamento (junto|no|perante)|empresa credenciada|oficina credenciada|registro (no|junto ao) (inmetro|corpo de bombeiros))/,
+    subProibida: /(subcontratacao[^.]{0,60}(proibida|vedada|nao permitida|nao autorizada|nao sera admitida)|(proibida|vedada)[^.]{0,60}subcontratacao|nao (sera|e) permitida a subcontratacao)/,
+    subPermitida: /(subcontratacao[^.]{0,60}(permitida|admitida|autorizada)|(permitida|admitida|autorizada)[^.]{0,60}subcontratacao|podera subcontratar|subcontratacao parcial)/,
+    brigada: /(treinamento[^.]{0,60}brigada|brigada[^.]{0,60}treinamento|formacao de brigada|capacitacao[^.]{0,60}brigada|curso de brigada)/,
+    campoTreinamento: /(campo de treinamento|centro de treinamento da contratada|pista de treinamento|instalacoes da contratada[^.]{0,80}treinamento|treinamento[^.]{0,80}(instalacoes|dependencias|local) da contratada|estrutura propria[^.]{0,60}treinamento)/,
+    inLoco: /(in loco|nas dependencias da contratante|nas instalacoes da contratante|no local da contratante|dependencias do orgao|instalacoes do orgao)/,
+    medico: /(medico do trabalho|pcmso|exames? (ocupacionais|clinicos|admissionais|periodicos|demissionais))/,
+    clinicaPropria: /(clinica propria|unidade propria de saude|alvara sanitario[^.]{0,60}(licitante|contratada)|\bcnes\b|registro no crm|responsavel tecnico medico)/,
+    garantia: /(garantia (de proposta|contratual|de execucao)|seguro[- ]garantia)/,
+    visita: /(visita tecnica|vistoria previa|declaracao de conhecimento)/,
+    meEpp: /(exclusiv[oa] para (me|epp|microempresa|empresa de pequeno porte)|participacao exclusiva[^.]{0,40}(me|epp))/,
+    consorcioProibido: /(consorcio[^.]{0,50}(proibido|vedado|nao permitido)|(proibida|vedada)[^.]{0,50}consorcio)/
+  };
+
+  function gerarChecklist(textos, flags) {
+    var itens = [];
+    function add(item, status, detalhe, regex) {
+      var ev = regex ? buscar(textos, regex) : null;
+      if (regex && !ev) return;
+      itens.push({ item: item, status: status, detalhe: detalhe, trecho: ev ? ev.trecho : '', documento: ev ? ev.documento : '' });
     }
-    throw last || new Error('Sem resposta do PNCP');
+    add('Contrato social / ato constitutivo registrado na Junta', 'ok', 'Documentos de abertura/Junta ok — enviar cópia atualizada.', /(contrato social|ato constitutivo|junta comercial|registro empresarial)/);
+    add('Cartão CNPJ', 'ok', 'Empresa aberta em set/2026 — enviar cartão atualizado.', /\bcnpj\b/);
+    add('SICAF atualizado', 'ok', 'SICAF ok — conferir validade dos níveis antes de enviar.', /\bsicaf\b/);
+    add('Certidões: federal, estadual, municipal, FGTS e trabalhista', 'enviar', 'Tales: baixar todas atualizadas e conferir validade na data da sessão.', /(certidao|regularidade fiscal|fgts|certidao negativa|debitos trabalhistas)/);
+    add('Registro da empresa e do responsável técnico no CREA + ART', 'enviar', 'Tales: enviar certidão CREA da TM e do RT; ART do serviço após contratação.', /(\bcrea\b|responsavel tecnico|anotacao de responsabilidade tecnica|\bart\b)/);
+    add('Diploma / certificados do Tales (mecânica, segurança do trabalho, bombeiro civil)', 'enviar', 'Enviar só os que este edital pedir; conferir se exige especialização específica.', /(diploma|engenheiro mecanico|seguranca do trabalho|bombeiro (profissional )?civil|certificado de conclusao)/);
+    add('Declarações (ME/EPP, fato impeditivo, menor aprendiz) e proposta assinada', 'enviar', 'Assinar no modelo do edital; preço nunca abaixo do piso de lucro.', /(declaracao|proposta comercial|proposta de precos)/);
+    add('Balanço / capital social / patrimônio líquido', 'confirmar', 'Empresa nova: Tales confirma se o índice pedido fecha com o balanço de abertura.', /(balanco patrimonial|capital social|patrimonio liquido|indices contabeis)/);
+    add('Garantia de proposta / execução', 'confirmar', 'Tales: cotar seguro-garantia e embutir no custo antes de precificar.', RE.garantia);
+    add('Visita técnica / declaração de conhecimento do local', 'confirmar', 'Agendar ou assinar a declaração, conforme o edital; fotografar o local.', RE.visita);
+    if (flags.atestado) add('Atestado de capacidade técnica / CAT', 'nao_tem', 'TM nova (set/2026) ainda não tem atestado — bloqueio, não é documento que se emite.', RE.atestado);
+    if (flags.especial) add('Credenciamento INMETRO / teste hidrostático / certificado especial', 'nao_tem', 'TM não tem esse credenciamento e não entra dependendo de subcontratação.', /(inmetro|hidrostatico|certificado de conformidade|oficina credenciada|recarga[^.]{0,60}extintor)/);
+    if (flags.campo) add('Campo / centro de treinamento de brigada próprio', 'nao_tem', 'Tales não tem campo e não quer: treinamento só in loco.', RE.campoTreinamento);
+    if (flags.clinicaPropria) add('Clínica própria / alvará sanitário / CNES / CRM', 'nao_tem', 'TM não tem estrutura clínica própria.', RE.clinicaPropria);
+    if (!itens.length) {
+      itens.push({ item: 'Habilitação completa do aviso/TR', status: 'confirmar', detalhe: 'Nenhuma exigência documental foi localizada no texto lido — Tales confirma no aviso antes de montar a proposta.', trecho: '', documento: '' });
+    }
+    return itens;
   }
-  function loadScript(src) {
+
+  function analisarEdital(card, textosEntrada, opcoes) {
+    card = card || {};
+    opcoes = opcoes || {};
+    var textos = (textosEntrada || []).map(function (t, i) {
+      return typeof t === 'string' ? { titulo: 'Documento ' + (i + 1), texto: t } : { titulo: t.titulo || ('Documento ' + (i + 1)), texto: t.texto || '' };
+    });
+    var objeto = String(card.objeto || card.titulo || '');
+    var cidade = String(card.cidade || card.municipio || '');
+    var valor = Number(card.valor || 0);
+    var modalidadeId = Number(card.modalidade_id || 0);
+    var textosComObjeto = [{ titulo: 'Objeto do card', texto: objeto }].concat(textos);
+    var totalChars = textos.reduce(function (s, t) { return s + t.texto.length; }, 0);
+    var documentosLidos = totalChars >= 500;
+
+    var bloqueios = [], condicoes = [], pode = [], naoPode = [], evidencias = [];
+    function evidencia(rotulo, ev) { if (ev) evidencias.push({ rotulo: rotulo, documento: ev.documento, trecho: ev.trecho }); }
+
+    var cidadeOk = ROBO.cidades.indexOf(cidadeNorm(cidade)) >= 0;
+    if (cidade && cidadeOk) pode.push('Cidade dentro do escopo do robô: ' + cidade + '.');
+    else if (cidade) bloqueios.push('Cidade fora do escopo do robô (' + cidade + ') — o robô não deveria ter trazido este card.');
+    else condicoes.push('Cidade não informada no card — confirmar se está no escopo do robô.');
+
+    var modalidadeOk = !modalidadeId || ROBO.modalidades.indexOf(modalidadeId) >= 0;
+    if (modalidadeId && modalidadeOk) pode.push('Modalidade aceita pelo robô: ' + (ROBO.modalidadesNomes[modalidadeId] || card.modalidade_nome || modalidadeId) + '.');
+    else if (modalidadeId) bloqueios.push('Modalidade fora das aceitas pelo robô (Dispensa, Pregão e Concorrência): ' + (card.modalidade_nome || modalidadeId) + '.');
+
+    if (valor > ROBO.tetoAbsoluto) bloqueios.push('Valor ' + brl(valor) + ' acima do teto absoluto do robô (' + brl(ROBO.tetoAbsoluto) + ').');
+    else if (valor >= ROBO.faixaAtencao) condicoes.push('Valor na faixa de atenção do robô (' + brl(ROBO.faixaAtencao) + '–' + brl(ROBO.tetoAbsoluto) + '): conferir capital de giro e garantia.');
+    else if (valor > 0) pode.push('Valor dentro do teto do robô: ' + brl(valor) + '.');
+    else condicoes.push('Valor sob consulta/zerado: só precificar garantindo lucro mínimo de ' + brl(PERFIL.pisoLucro) + '.');
+
+    var objetoNorm = norm(objeto);
+    var palavra = ROBO.palavrasInclusao.filter(function (p) { return objetoNorm.indexOf(p) >= 0; })[0];
+    var exclusao = ROBO.exclusoesFortes.filter(function (p) { return objetoNorm.indexOf(p) >= 0; })[0];
+    if (palavra) pode.push('Objeto casa com as palavras do robô ("' + palavra + '")' + (card.categoria ? ' — categoria: ' + card.categoria + '.' : '.'));
+    else if (card.categoria) pode.push('Categoria do robô: ' + card.categoria + ' (palavra-chave não apareceu no objeto resumido).');
+    else condicoes.push('Objeto não casa com as palavras de inclusão do robô — conferir se é serviço da TM antes de gastar tempo.');
+    if (exclusao && !palavra) bloqueios.push('Objeto cai nas exclusões fortes do robô ("' + exclusao + '") sem serviço de segurança/engenharia junto.');
+    else if (exclusao) condicoes.push('Objeto também cita exclusão do robô ("' + exclusao + '"): conferir lote/item principal e não assumir fornecimento/obra fora do perfil.');
+
+    var prazo = card.data_fim || card.data_sessao || '';
+    if (prazo) {
+      var dias = (new Date(prazo).getTime() - Date.now()) / 86400000;
+      if (isFinite(dias) && dias < 0) bloqueios.push('Prazo já encerrado em ' + dataBR(prazo) + '.');
+      else if (isFinite(dias) && dias <= 3) condicoes.push('Prazo curto: encerra em ' + dataBR(prazo) + ' — só entrar com documentos já separados.');
+    }
+
+    var evSubProibida = buscar(textos, RE.subProibida);
+    var evSubPermitida = buscar(textos, RE.subPermitida);
+    var subcontratacao = evSubProibida ? 'proibida' : (evSubPermitida ? 'permitida' : 'nao_localizada');
+    evidencia('Subcontratação', evSubProibida || evSubPermitida);
+
+    var evAtestado = buscar(textos, RE.atestado);
+    if (evAtestado) {
+      bloqueios.push('Edital exige atestado de capacidade técnica/CAT e a TM, aberta em set/2026, ainda não tem atestado. NÃO ENTRAR.');
+      naoPode.push('Comprovar capacidade técnica com atestado/CAT neste edital.');
+      evidencia('Atestado / CAT', evAtestado);
+    } else if (documentosLidos) {
+      pode.push('Nenhuma exigência de atestado/CAT localizada nos documentos lidos — compatível com empresa nova.');
+    }
+
+    var evHidro = buscar(textosComObjeto, RE.hidrostatico);
+    var evInmetro = buscar(textosComObjeto, RE.inmetroCredenciado);
+    var evRecarga = buscar(textosComObjeto, RE.recargaExtintor);
+    var evCertEspecial = buscar(textos, RE.certificadoEspecial);
+    var especial = !!(evHidro || evInmetro || evRecarga || evCertEspecial);
+    if (especial) {
+      var tipoEspecial = evHidro ? 'teste hidrostático' : (evRecarga ? 'manutenção/recarga de extintores (exige registro/credenciamento INMETRO)' : 'certificado/credenciamento especial (INMETRO)');
+      evidencia('Exigência especial', evHidro || evInmetro || evRecarga || evCertEspecial);
+      naoPode.push('Executar ' + tipoEspecial + ' com estrutura própria: a TM não tem esse credenciamento.');
+      if (subcontratacao === 'permitida') {
+        condicoes.push('Edital exige ' + tipoEspecial + ' e permite subcontratação expressamente: só entrar se o Tales aprovar a exceção e cotar empresa credenciada ANTES da proposta, com preço fechado. Sem isso, NÃO ENTRAR.');
+      } else {
+        bloqueios.push('Edital exige ' + tipoEspecial + ' e a TM não tem credenciamento INMETRO/hidrostático. Subcontratação ' + (subcontratacao === 'proibida' ? 'proibida no edital' : 'não localizada/autorizada nos documentos') + ': NÃO ENTRAR. Não precificar contando com parceiro.');
+      }
+    }
+
+    var evBrigada = buscar(textosComObjeto, RE.brigada);
+    var evCampo = buscar(textos, RE.campoTreinamento);
+    var evInLoco = buscar(textos, RE.inLoco);
+    if (evCampo) {
+      bloqueios.push('Edital exige campo/centro de treinamento da contratada. O Tales não tem campo e não quer: treinamento só in loco. NÃO ENTRAR.');
+      naoPode.push('Oferecer campo/centro de treinamento de brigada.');
+      evidencia('Campo de treinamento', evCampo);
+    } else if (evBrigada && evInLoco) {
+      pode.push('Treinamento de brigada in loco / nas dependências da contratante — do jeito que o Tales trabalha.');
+      evidencia('Treinamento in loco', evInLoco);
+    } else if (evBrigada) {
+      condicoes.push('Há treinamento de brigada e o local não ficou claro nos documentos: confirmar por escrito que será in loco antes da proposta. Se pedirem campo próprio, NÃO ENTRAR.');
+      evidencia('Treinamento de brigada', evBrigada);
+    }
+
+    var evClinica = buscar(textos, RE.clinicaPropria);
+    var evMedico = buscar(textosComObjeto, RE.medico);
+    if (evClinica) {
+      bloqueios.push('Edital exige clínica própria/alvará sanitário/CNES/CRM da licitante — estrutura que a TM não tem. NÃO ENTRAR.');
+      naoPode.push('Atender com clínica própria credenciada.');
+      evidencia('Clínica própria', evClinica);
+    } else if (evMedico) {
+      if (subcontratacao === 'proibida') bloqueios.push('Há exames/médico do trabalho e a subcontratação é proibida: sem rede credenciada própria, NÃO ENTRAR.');
+      else condicoes.push('Há médico do trabalho/exames: fechar rede credenciada e preço antes da proposta (a TM não tem clínica).');
+      evidencia('Médico / exames', evMedico);
+    }
+
+    var evGarantia = buscar(textos, RE.garantia);
+    if (evGarantia) { condicoes.push('Há garantia exigida: cotar e embutir no custo.'); evidencia('Garantia', evGarantia); }
+    var evVisita = buscar(textos, RE.visita);
+    if (evVisita) { condicoes.push('Há visita técnica/declaração de conhecimento: agendar ou assinar conforme o edital.'); evidencia('Visita técnica', evVisita); }
+    var evMeEpp = buscar(textos, RE.meEpp);
+    if (evMeEpp) { pode.push('Participação exclusiva ME/EPP localizada — conferir enquadramento da TM.'); evidencia('ME/EPP', evMeEpp); }
+    var evConsorcio = buscar(textos, RE.consorcioProibido);
+    if (evConsorcio) { condicoes.push('Consórcio proibido neste edital — proposta só em nome da TM.'); evidencia('Consórcio', evConsorcio); }
+
+    if (!documentosLidos) condicoes.push('Documentos deste edital ainda não foram lidos por completo (texto insuficiente): veredito provisório pelo objeto do card. Não enviar proposta sem varrer TR/anexos.');
+    pode.push('Formação do Tales aderente ao perfil buscado: ' + PERFIL.formacao + '.');
+    pode.push('Documentos de abertura/Junta e SICAF ok.');
+
+    var km = distanciaSJC(cidade);
+    var finEntrada = opcoes.financeiro || {};
+    var financeiro = {
+      valor: Number(finEntrada.valor != null ? finEntrada.valor : valor) || 0,
+      custoDiretoPct: Number(finEntrada.custoDiretoPct != null ? finEntrada.custoDiretoPct : 55),
+      impostosPct: Number(finEntrada.impostosPct != null ? finEntrada.impostosPct : 12),
+      deslocamento: Number(finEntrada.deslocamento != null ? finEntrada.deslocamento : (km == null ? 350 : Math.max(80, Math.round(km * 2 * PERFIL.custoKm)))),
+      outrosCustos: Number(finEntrada.outrosCustos || 0),
+      lucroMinimo: PERFIL.pisoLucro
+    };
+    financeiro.custoDireto = financeiro.valor * financeiro.custoDiretoPct / 100;
+    financeiro.impostos = financeiro.valor * financeiro.impostosPct / 100;
+    financeiro.lucro = financeiro.valor - financeiro.custoDireto - financeiro.impostos - financeiro.deslocamento - financeiro.outrosCustos;
+    financeiro.custoTotalMaximo = financeiro.valor - financeiro.lucroMinimo;
+    if (km == null && cidade) condicoes.push('Distância de São José dos Campos até ' + cidade + ' não estimada automaticamente: Tales confirma rota, pedágio e tempo antes de precificar.');
+    if (financeiro.valor > 0 && financeiro.lucro < financeiro.lucroMinimo) {
+      bloqueios.push('Lucro do cenário ' + brl(financeiro.lucro) + ' abaixo do piso de ' + brl(financeiro.lucroMinimo) + '. NÃO ENTRAR nestes números: só reabrir com custo real documentado que feche custo total até ' + brl(financeiro.custoTotalMaximo) + ' (edite o cenário com custos reais).');
+    } else if (financeiro.valor > 0) {
+      condicoes.push('Cenário fecha lucro de ' + brl(financeiro.lucro) + ' (piso ' + brl(financeiro.lucroMinimo) + '): confirmar custo direto real antes de lançar — custo total não pode passar de ' + brl(financeiro.custoTotalMaximo) + '.');
+    }
+
+    var checklist = gerarChecklist(textos, {
+      atestado: !!evAtestado, especial: especial, campo: !!evCampo, clinicaPropria: !!evClinica
+    });
+    var enviar = checklist.filter(function (i) { return i.status === 'enviar' || i.status === 'confirmar'; });
+    if (enviar.length) condicoes.push('Tales precisa enviar/confirmar ' + enviar.length + ' item(ns) do checklist deste edital antes da proposta.');
+
+    var veredito = bloqueios.length ? 'NÃO ENTRAR' : (condicoes.length ? 'PODE COM CONDIÇÕES' : 'PODE ENTRAR');
+    var analise = {
+      veredito: veredito,
+      bloqueios: bloqueios, condicoes: condicoes, pode: pode, naoPode: naoPode,
+      evidencias: evidencias, checklist: checklist, financeiro: financeiro,
+      distanciaKm: km, cidade: cidade, valor: valor, modalidadeId: modalidadeId,
+      subcontratacao: subcontratacao, documentosLidos: documentosLidos,
+      totalCaracteres: totalChars,
+      alinhamentoRobo: { cidadeOk: cidadeOk, modalidadeOk: modalidadeOk, tetoOk: !(valor > ROBO.tetoAbsoluto), palavra: palavra || '', exclusao: exclusao || '' }
+    };
+    analise.transcricaoVoz = gerarTranscricao(card, analise);
+    return analise;
+  }
+
+  function gerarTranscricao(card, a) {
+    card = card || {};
+    var partes = [];
+    var nome = String(card.orgao_nome || card.orgao || 'órgão não informado');
+    partes.push('Tales, analisei este edital de ' + (a.cidade || 'cidade não informada') + ', do órgão ' + nome + (card.numero ? ', número ' + card.numero : '') + '.');
+    partes.push('Veredito: ' + a.veredito + '.');
+    if (a.bloqueios.length) partes.push('Motivo principal: ' + a.bloqueios[0]);
+    if (a.evidencias.length) partes.push('Evidência no documento ' + a.evidencias[0].documento + ': ' + a.evidencias[0].trecho.slice(0, 260));
+    if (a.pode.length) partes.push('O que joga a favor: ' + a.pode.slice(0, 3).join(' '));
+    if (a.naoPode.length) partes.push('O que você não pode assumir: ' + a.naoPode.join(' '));
+    if (a.veredito !== 'NÃO ENTRAR' && a.condicoes.length) partes.push('Condições antes de propor: ' + a.condicoes.slice(0, 3).join(' '));
+    var enviar = a.checklist.filter(function (i) { return i.status === 'enviar' || i.status === 'confirmar'; }).map(function (i) { return i.item; });
+    if (enviar.length) partes.push('Documentos que você precisa enviar ou confirmar neste edital: ' + enviar.join('; ') + '.');
+    if (a.distanciaKm != null) partes.push('Distância estimada da base, em São José dos Campos: cerca de ' + a.distanciaKm + ' quilômetros por trecho.');
+    if (a.financeiro.valor > 0) partes.push('Valor de referência ' + brl(a.financeiro.valor) + '. Para manter o lucro mínimo de ' + brl(a.financeiro.lucroMinimo) + ', o custo total não pode passar de ' + brl(a.financeiro.custoTotalMaximo) + '. No cenário atual, o lucro estimado é ' + brl(a.financeiro.lucro) + '.');
+    partes.push(a.veredito === 'NÃO ENTRAR'
+      ? 'Próximo passo: não gastar tempo com proposta neste edital. Registrar o motivo e partir para a próxima oportunidade.'
+      : 'Próximo passo: separar o checklist, confirmar os custos reais e só lançar proposta se o lucro mínimo fechar.');
+    return partes.join(' ').replace(/\s+/g, ' ').slice(0, 2400);
+  }
+
+  function carregarScript(src) {
     return new Promise(function (resolve, reject) {
       var s = document.createElement('script');
-      s.src = src;
-      s.onload = resolve;
-      s.onerror = function () { reject(new Error('Falha ao carregar ' + src)); };
+      s.src = src; s.onload = resolve; s.onerror = reject;
       document.head.appendChild(s);
     });
   }
-  function loadPdfJs() {
-    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
-    if (!pdfPromise) {
-      pdfPromise = loadScript(PDF_JS).then(function () {
-        if (!window.pdfjsLib) throw new Error('PDF.js não carregou');
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER;
-        return window.pdfjsLib;
-      });
-    }
+  function garantirPdf() {
+    if (!pdfPromise) pdfPromise = carregarScript(PDF_JS).then(function () {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER;
+    });
     return pdfPromise;
   }
-  function loadOcr() {
-    if (!ocrPromise) {
-      ocrPromise = (window.Tesseract ? Promise.resolve() : loadScript(TESSERACT_JS)).then(function () {
-        if (!window.Tesseract) throw new Error('OCR não carregou');
-        return window.Tesseract.createWorker('por');
-      });
-    }
+  function garantirOcr() {
+    if (!ocrPromise) ocrPromise = carregarScript(TESSERACT_JS);
     return ocrPromise;
   }
-
-  async function pdfText(buffer, onPage) {
-    var pdfjs = await loadPdfJs();
-    var pdf = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise;
-    var pages = Math.min(pdf.numPages, 80);
-    var out = [];
-    for (var p = 1; p <= pages; p++) {
-      if (onPage) onPage(p, pdf.numPages);
-      var page = await pdf.getPage(p);
-      var tc = await page.getTextContent();
-      var line = '';
-      tc.items.forEach(function (it) { line += it.str + (it.hasEOL ? '\n' : ' '); });
-      out.push(line);
-    }
-    return { texto: out.join('\n'), paginas: pdf.numPages, pdf: pdf };
+  function fetchJson(url) {
+    return fetch(url, { headers: { accept: 'application/json' } }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' em ' + url);
+      return r.json();
+    });
   }
-
-  async function ocrPdf(pdf, titulo, onStatus, budget) {
-    var worker = await loadOcr();
-    var total = Math.min(pdf.numPages, budget && budget.restantes != null ? budget.restantes : pdf.numPages);
-    var out = [];
-    for (var p = 1; p <= total; p++) {
-      if (onStatus) onStatus('OCR (PDF digitalizado) de ' + titulo + ' — página ' + p + ' de ' + pdf.numPages + '… pode demorar no celular.');
-      var page = await pdf.getPage(p);
-      var viewport = page.getViewport({ scale: 1.6 });
-      var canvas = document.createElement('canvas');
-      canvas.width = Math.floor(viewport.width);
-      canvas.height = Math.floor(viewport.height);
-      await page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise;
-      var res = await worker.recognize(canvas);
-      out.push(res && res.data ? res.data.text : '');
-      if (budget) budget.restantes--;
-    }
-    return out.join('\n');
+  function extrairCompra(link) {
+    var m = String(link || '').match(/editais\/(\d+)\/(\d{4})\/(\d+)/);
+    return m ? { cnpj: m[1], ano: m[2], sequencial: m[3] } : null;
   }
-
-  function prioridadeDoc(d) {
-    var t = norm((d.titulo || '') + ' ' + (d.tipoDocumentoNome || ''));
-    if (/termo de referencia|\btr\b/.test(t)) return 0;
-    if (/edital|aviso|dispensa/.test(t)) return 1;
-    if (/especificac|anexo|planilha|orcamento/.test(t)) return 2;
-    if (/minuta|contrato/.test(t)) return 3;
-    return 4;
+  function baseCompra(c) {
+    return 'https://pncp.gov.br/api/pncp/v1/orgaos/' + c.cnpj + '/compras/' + c.ano + '/' + c.sequencial;
   }
-
-  async function lerDocumento(ids, doc, indice, onStatus, opts) {
-    opts = opts || {};
-    var seqDoc = doc.sequencialDocumento || doc.sequencial || (indice + 1);
-    var titulo = doc.titulo || doc.tipoDocumentoNome || ('Documento ' + seqDoc);
-    var proxy = '/api/mentor-doc?cnpj=' + ids.cnpj + '&ano=' + ids.ano + '&seq=' + ids.seq + '&arquivo=' + seqDoc;
-    var cacheKey = 'mv-ocr-' + ids.chave + '-' + seqDoc;
-    if (!opts.forcar) {
-      try {
-        var salvo = JSON.parse(localStorage.getItem(cacheKey) || 'null');
-        if (salvo && salvo.texto && salvo.texto.length > 300) {
-          return { titulo: titulo, tipo: doc.tipoDocumentoNome || '', url: doc.url || proxy, texto: salvo.texto, paginas: salvo.paginas || 0, bytes: 0, ocr: true, cache: true };
-        }
-      } catch (e) {}
-    }
-    var urls = [proxy];
-    if (doc.url) urls.push(doc.url);
-    var buffer = null, lastErr = null;
-    for (var i = 0; i < urls.length; i++) {
-      try {
-        var r = await fetchTimeout(urls[i], 60000);
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        buffer = await r.arrayBuffer();
-        break;
-      } catch (e) { lastErr = e; }
-    }
-    if (!buffer) {
-      return { titulo: titulo, tipo: doc.tipoDocumentoNome || '', url: doc.url || proxy, erro: String(lastErr && lastErr.message || lastErr), texto: '', paginas: 0, bytes: 0 };
-    }
-    var bytes = buffer.byteLength;
-    var head = new Uint8Array(buffer.slice(0, 5));
-    var isPdf = head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46;
-    var isZip = head[0] === 0x50 && head[1] === 0x4b;
-    try {
-      if (isPdf) {
-        var res = await pdfText(buffer, function (p, total) {
-          if (onStatus) onStatus('Lendo ' + titulo + ' — página ' + p + ' de ' + total + '…');
+  function textoDoPdf(bytes, onProgresso) {
+    return garantirPdf().then(function () {
+      return window.pdfjsLib.getDocument({ data: bytes }).promise;
+    }).then(function (pdf) {
+      var paginas = [];
+      var fila = Promise.resolve();
+      var precisaOcr = [];
+      for (var p = 1; p <= pdf.numPages; p++) {
+        (function (num) {
+          fila = fila.then(function () {
+            if (onProgresso) onProgresso('Lendo página ' + num + '/' + pdf.numPages + '…');
+            return pdf.getPage(num).then(function (page) {
+              return page.getTextContent().then(function (tc) {
+                var txt = tc.items.map(function (i) { return i.str; }).join(' ');
+                paginas[num - 1] = txt;
+                if (txt.replace(/\s/g, '').length < 80) precisaOcr.push({ num: num, page: page });
+              });
+            });
+          });
+        })(p);
+      }
+      return fila.then(function () {
+        if (!precisaOcr.length) return paginas.join('\n');
+        return garantirOcr().then(function () {
+          var filaOcr = Promise.resolve();
+          precisaOcr.forEach(function (item) {
+            filaOcr = filaOcr.then(function () {
+              if (onProgresso) onProgresso('PDF digitalizado: OCR da página ' + item.num + '/' + pdf.numPages + '…');
+              var viewport = item.page.getViewport({ scale: 2 });
+              var canvas = document.createElement('canvas');
+              canvas.width = viewport.width; canvas.height = viewport.height;
+              return item.page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise.then(function () {
+                return window.Tesseract.recognize(canvas, 'por');
+              }).then(function (res) {
+                paginas[item.num - 1] = res.data.text || '';
+              });
+            });
+          });
+          return filaOcr.then(function () { return paginas.join('\n'); });
         });
-        var limpo = (res.texto || '').replace(/\s/g, '').length;
-        if (limpo <= 300 && prioridadeDoc(doc) <= 2 && (!opts.budget || opts.budget.restantes > 0)) {
-          var textoOcr = await ocrPdf(res.pdf, titulo, onStatus, opts.budget);
-          if ((textoOcr || '').replace(/\s/g, '').length > limpo) {
-            try { localStorage.setItem(cacheKey, JSON.stringify({ texto: textoOcr, paginas: res.paginas, ts: Date.now() })); } catch (e) {}
-            return { titulo: titulo, tipo: doc.tipoDocumentoNome || '', url: doc.url || proxy, texto: textoOcr, paginas: res.paginas, bytes: bytes, ocr: true };
-          }
-        }
-        return { titulo: titulo, tipo: doc.tipoDocumentoNome || '', url: doc.url || proxy, texto: res.texto, paginas: res.paginas, bytes: bytes };
-      }
-      if (isZip) {
-        return { titulo: titulo, tipo: doc.tipoDocumentoNome || '', url: doc.url || proxy, texto: '', paginas: 0, bytes: bytes, erro: 'Arquivo compactado/Office: baixar pelo link oficial para conferir.' };
-      }
-      var txt = new TextDecoder('utf-8').decode(buffer);
-      if (/<html|<body/i.test(txt.slice(0, 500))) txt = txt.replace(/<[^>]+>/g, ' ');
-      return { titulo: titulo, tipo: doc.tipoDocumentoNome || '', url: doc.url || proxy, texto: txt, paginas: 0, bytes: bytes };
-    } catch (e) {
-      return { titulo: titulo, tipo: doc.tipoDocumentoNome || '', url: doc.url || proxy, texto: '', paginas: 0, bytes: bytes, erro: 'Não consegui extrair o texto: ' + String(e && e.message || e) };
-    }
+      });
+    });
   }
-
-  function trechos(textoOriginal, textoNorm, regex, max) {
-    var out = [], seen = {}, m;
-    var re = new RegExp(regex.source, 'gi');
-    while ((m = re.exec(textoNorm)) && out.length < (max || 2)) {
-      var ini = Math.max(0, m.index - 90);
-      var fim = Math.min(textoOriginal.length, m.index + m[0].length + 180);
-      var trecho = textoOriginal.slice(ini, fim).replace(/\s+/g, ' ').trim();
-      var chave = trecho.slice(0, 90).toLowerCase();
-      if (!seen[chave]) { seen[chave] = 1; out.push((ini > 0 ? '…' : '') + trecho + (fim < textoOriginal.length ? '…' : '')); }
-      if (re.lastIndex === m.index) re.lastIndex++;
-    }
-    return out;
-  }
-  function tem(textoNorm, regex) { return regex.test(textoNorm); }
-
-  function analisar(ctx) {
-    var compra = ctx.compra || {}, itens = ctx.itens || [], docs = ctx.docs || [], local = ctx.local || {};
-    var objeto = compra.objetoCompra || local.objeto || '';
-    var itensTexto = itens.map(function (i) { return (i.descricao || '') + ' ' + (i.materialOuServicoNome || ''); }).join('\n');
-    var docsTexto = docs.map(function (d) { return '\n[' + d.titulo + ']\n' + (d.texto || ''); }).join('\n');
-    var texto = objeto + '\n' + itensTexto + '\n' + docsTexto;
-    var n = norm(texto);
-    var valor = Number(compra.valorTotalEstimado || local.valor || local.valor_estimado || 0) || 0;
-    var encerramento = compra.dataEncerramentoProposta || local.prazo || local.data_sessao || null;
-    var agora = new Date();
-    var fimProposta = encerramento ? new Date(encerramento) : null;
-    var expirado = !!(fimProposta && !isNaN(fimProposta) && fimProposta < agora);
-    var diasRestantes = fimProposta && !isNaN(fimProposta) ? Math.ceil((fimProposta - agora) / 86400000) : null;
-    var f = {
-      cat: tem(n, /certidao de acervo|acervo tecnico|\bcat\b/), 
-      atestado: tem(n, /atestado de capacidade|atestados? (que|de) comprov|capacidade tecnica|qualificacao tecnica|aptidao tecnica|comprovacao de experiencia/), 
-      inmetro: tem(n, /inmetro|registro do objeto|organismo de inspecao|empresa registrada|certificado de conformidade/), 
-      hidro: tem(n, /hidrostatic|ensaio de pressao|teste de pressao/), 
-      extintor: tem(n, /extintor|recarga|mangueira de incendio|hidrante/), 
-      medico: tem(n, /medico|medicina do trabalho|exame clinico|clinica|pcmso|\baso\b/), 
-      brigada: tem(n, /brigada|brigadista|bombeiro civil|treinamento.*incendio|instrutor/), 
-      avcb: tem(n, /avcb|clcb|auto de vistoria|corpo de bombeiros/), 
-      visita: tem(n, /visita tecnica|vistoria previa|visita ao local/), 
-      rt: tem(n, /responsavel tecnico|\bcrea\b|\bcau\b|\bart\b|registro.*conselho/), 
-      garantia: tem(n, /garantia contratual|seguro[- ]garantia|caucao|garantia de execucao/), 
-      garantiaMencao: tem(n, /garantia/), 
-      amostra: tem(n, /amostra|prova de conceito/)
-    };
-    var subTrechos = trechos(texto, n, /subcontrat/, 3);
-    var subNorm = norm(subTrechos.join(' '));
-    f.subVedada = /vedada|proibida|nao sera admitida|nao e admitida|nao podera subcontratar|nao sera permitida/.test(subNorm);
-    f.subPermitida = !f.subVedada && /admitida|permitida|podera subcontratar|sera permitida/.test(subNorm);
-    f.subMencao = subTrechos.length > 0;
-    var beneficioItens = itens.map(function (i) { return i.tipoBeneficioNome || ''; }).filter(Boolean);
-    var beneficioTexto = beneficioItens.join('; ');
-    f.meEppExclusivo = /exclusiv/i.test(beneficioTexto) || tem(n, /participacao exclusiva|exclusiva para micro|destinad[ao] a microempresa|exclusividade.*me\b/);
-    f.meEpp = f.meEppExclusivo || tem(n, /microempresa|empresa de pequeno porte|me\/epp|lei complementar[^.]{0,20}123|\blc 123\b/);
-    var prazos = [], prazoVisto = {}, pm;
-    var rePrazo = /(\d{1,3})\s*(\([^)]{0,40}\)\s*)?(dias|dia|meses|mes|horas|hora)\b/g;
-    while ((pm = rePrazo.exec(n)) && prazos.length < 8) {
-      var janela = n.slice(Math.max(0, pm.index - 130), pm.index + 130);
-      if (!/prazo|execu|entrega|vigencia|pagamento|assinatura|inicio|conclus|realiza|treinamento|vistoria/.test(janela)) continue;
-      var trechoP = texto.slice(Math.max(0, pm.index - 110), pm.index + 150).replace(/\s+/g, ' ').trim();
-      var chaveP = pm[1] + pm[3] + trechoP.slice(0, 50);
-      if (!prazoVisto[chaveP]) { prazoVisto[chaveP] = 1; prazos.push(trechoP); }
-    }
-    var garantiaPct = null;
-    var gm = n.match(/garantia[^.]{0,140}?(\d{1,2}(?:[.,]\d+)?)\s*%/);
-    if (gm) garantiaPct = gm[1];
-    var valoresDocs = [];
-    var vm, reValor = /R\$\s*\d{1,3}(?:\.\d{3})*,\d{2}/g;
-    while ((vm = reValor.exec(texto)) && valoresDocs.length < 30) {
-      if (valoresDocs.indexOf(vm[0]) < 0) valoresDocs.push(vm[0]);
-    }
-    var docsLidos = docs.filter(function (d) { return (d.texto || '').replace(/\s/g, '').length > 300; });
-    var docsSemTexto = docs.filter(function (d) { return (d.texto || '').replace(/\s/g, '').length <= 300; });
-    var frentes = [f.extintor, f.brigada, f.avcb, f.medico, f.hidro].filter(Boolean).length;
-    var score = 100, motivos = [], condicoes = [];
-    if (expirado) { score -= 100; motivos.push('Prazo de proposta já encerrado em ' + dataBR(encerramento) + '.'); }
-    if (f.inmetro) { score -= 18; motivos.push('Há exigência/risco INMETRO ou registro: confirmar se a TM tem registro próprio; sem isso, só com parceiro registrado cotado antes do lance.'); condicoes.push('Cotar parceiro com registro INMETRO e pedir o certificado/registro antes de lançar.'); }
-    if (f.hidro) { score -= 12; motivos.push('Aparece ensaio/teste hidrostático: confirmar quem executa, prazo e custo por unidade.'); condicoes.push('Confirmar execução e preço do teste hidrostático (próprio ou parceiro).'); }
-    if (f.cat || f.atestado) { score -= (f.cat ? 14 : 0) + (f.atestado ? 10 : 0); motivos.push('Aparece CAT/atestado/capacidade técnica e o Cockpit registra que a TM ainda não tem atestado (CAT): se for exigência de habilitação, não entrar até ter o documento ou parceria formal aceita pelo edital.'); condicoes.push('Confirmar se CAT/atestado é exigência de habilitação e se o acervo disponível é aceito; sem isso, não lançar.'); }
-    if (f.medico) { score -= 10; motivos.push('Aparece frente médica/clínica/exames: cotar clínica/médico e formalizar a parceria, não absorver no escuro.'); condicoes.push('Cotar clínica/médico do trabalho e exames, se o TR exigir, e formalizar a parceria.'); }
-    if (f.brigada) { score -= 8; motivos.push('Há treinamento/brigada: confirmar carga horária, instrutor, local, material e nº de participantes.'); condicoes.push('Confirmar carga horária da brigada, instrutor habilitado, local e material.'); }
-    if (f.avcb) { score -= 8; motivos.push('Há AVCB/CLCB/Corpo de Bombeiros: o risco é retrabalho e retorno para correção até a emissão.'); condicoes.push('Prever retorno(s) ao local e correções até a emissão do AVCB/CLCB; deixar claro o que é custo do órgão.'); }
-    if (f.subVedada) { score -= 25; motivos.push('Subcontratação VEDADA nos trechos lidos: parceiro externo pode inabilitar — não entrar contando com subcontratação.'); }
-    else if (f.subPermitida) { score += 5; motivos.push('Subcontratação aparece como admitida/permitida nos trechos lidos (conferir limite percentual no edital).'); }
-    else if (!f.subMencao && (f.inmetro || f.hidro || f.medico)) { score -= 6; motivos.push('Subcontratação não localizada nos documentos lidos: confirmar no edital/TR antes de contar com parceiro.'); condicoes.push('Confirmar por escrito no edital/TR se pode subcontratar a parte INMETRO/hidrostático/médica.'); }
-    if (f.garantia) { score -= 6; motivos.push('Há garantia contratual/caução' + (garantiaPct ? ' de ' + garantiaPct + '%' : '') + ': incluir custo financeiro no piso.'); }
-    if (valor > 0 && valor < 10000 && frentes >= 3) { score -= 10; motivos.push('Valor estimado baixo (' + brl(valor) + ') para objeto com várias frentes (' + frentes + '): margem apertada, deslocamento e retorno comem o lucro.'); }
-    if (f.meEppExclusivo) { score += 6; motivos.push('Benefício/exclusividade ME/EPP identificado: vantagem se a TM estiver enquadrada e com a declaração pronta.'); }
-    if (docs.length && !docsLidos.length) { score -= 20; motivos.push('Nenhum documento teve texto extraível nem por OCR: veredito limitado ao objeto/itens — ler o TR manualmente antes de decidir.'); }
-    else if (docsSemTexto.length) { score -= 6; motivos.push(docsSemTexto.length + ' documento(s) sem texto extraível ou não lido(s): conferir manualmente pelo link oficial.'); }
-    var motivosLocais = local.verificacao_motivos || local.motivos || [];
-    if (motivosLocais.length) motivos.push('Alerta já registrado no Cockpit: ' + motivosLocais.join(' | '));
-    score = Math.max(0, Math.min(100, score));
-    var veredito, classe;
-    if (expirado) { veredito = 'NÃO ENTRAR — prazo encerrado'; classe = 'mv-bad'; }
-    else if (f.subVedada && (f.inmetro || f.hidro || f.medico)) { veredito = 'NÃO ENTRAR SOZINHO'; classe = 'mv-bad'; }
-    else if (score >= 75 && docsLidos.length && !f.cat && !f.atestado) { veredito = 'PODE ENTRAR'; classe = 'mv-ok'; }
-    else if (score >= 42) { veredito = 'PODE ENTRAR COM CONDIÇÕES'; classe = 'mv-warn'; }
-    else { veredito = 'NÃO ENTRAR'; classe = 'mv-bad'; }
-    var passos = [];
-    if (!expirado) passos.push('Travar a decisão até ' + dataBR(encerramento) + (diasRestantes != null ? ' (' + diasRestantes + ' dia(s))' : '') + ': não deixar a conferência para a véspera.');
-    condicoes.forEach(function (c) { if (passos.indexOf(c) < 0) passos.push(c); });
-    if (f.visita) passos.push('Agendar/registrar a visita ou vistoria técnica exigida e fotografar quantidades reais.');
-    else passos.push('Confirmar quantidades reais no local/TR (extintores, participantes, áreas) antes de precificar.');
-    passos.push('Precificar no piso/lucro abaixo com custo real: equipe, deslocamento, ART/taxas, peças/recarga, parceiro, retorno e impostos — não lançar abaixo do piso.');
-    passos.push('Montar habilitação: certidões, contrato social, declaração ME/EPP (se aplicável), atestados/CAT e registros exigidos.');
-    passos.push('Registrar proposta no portal da disputa e guardar o comprovante; conferir se o lance final ficou acima do piso.');
-    function topico(nome, achou, regex, extra) {
-      return { nome: nome, achou: !!achou, trechos: regex ? trechos(texto, n, regex, 2) : [], extra: extra || '' };
-    }
-    var topicos = [
-      topico('CAT / acervo técnico', f.cat, /certidao de acervo|acervo tecnico|\bcat\b/), 
-      topico('Atestado / capacidade técnica', f.atestado, /atestado de capacidade|atestados? (que|de) comprov|capacidade tecnica|qualificacao tecnica/), 
-      topico('INMETRO / registro', f.inmetro, /inmetro|registro do objeto|organismo de inspecao|certificado de conformidade/), 
-      topico('Teste hidrostático', f.hidro, /hidrostatic|ensaio de pressao|teste de pressao/), 
-      { nome: 'Subcontratação', achou: f.subMencao, trechos: subTrechos, extra: f.subVedada ? 'VEDADA nos trechos lidos' : (f.subPermitida ? 'Admitida/permitida nos trechos lidos — conferir limite' : (f.subMencao ? 'Mencionada — conferir se é vedada ou admitida' : 'Não localizada nos documentos lidos')) },
-      topico('Médico / clínica / exames', f.medico, /medico|medicina do trabalho|exame clinico|clinica|pcmso/), 
-      topico('Brigada / treinamento', f.brigada, /brigada|brigadista|bombeiro civil|treinamento/), 
-      topico('AVCB / CLCB / Bombeiros', f.avcb, /avcb|clcb|auto de vistoria|corpo de bombeiros/), 
-      { nome: 'Prazos', achou: prazos.length > 0 || !!encerramento, trechos: prazos.slice(0, 4), extra: 'Encerramento da proposta: ' + dataBR(encerramento) + (diasRestantes != null ? ' (' + diasRestantes + ' dia(s))' : '') },
-      topico('Garantia', f.garantia || f.garantiaMencao, /garantia/, (f.garantia ? 'Garantia contratual/caução localizada.' : 'Menção a garantia localizada (conferir se é contratual ou do serviço).') + (garantiaPct ? ' Percentual localizado: ' + garantiaPct + '%.' : '')), 
-      { nome: 'Custos / valores', achou: valor > 0, trechos: [], extra: 'Valor total estimado: ' + brl(valor) + (valoresDocs.length ? ' · Valores citados nos documentos: ' + valoresDocs.slice(0, 8).join(' · ') : '') },
-      { nome: 'ME/EPP', achou: f.meEpp, trechos: trechos(texto, n, /microempresa|empresa de pequeno porte|me\/epp|lei complementar/, 2), extra: (beneficioTexto ? 'Benefício nos itens (PNCP): ' + beneficioTexto + '. ' : '') + (f.meEppExclusivo ? 'Exclusividade ME/EPP identificada.' : 'Exclusividade ME/EPP não identificada nos dados/documentos lidos.') }
-    ];
-    return {
-      compra: compra, itens: itens, docs: docs, local: local, objeto: objeto, valor: valor,
-      encerramento: encerramento, diasRestantes: diasRestantes, expirado: expirado,
-      flags: f, score: score, veredito: veredito, classe: classe, motivos: motivos,
-      passos: passos, topicos: topicos, docsLidos: docsLidos, docsSemTexto: docsSemTexto,
-      beneficioTexto: beneficioTexto, geradoEm: new Date()
-    };
-  }
-
-  function pisoPadrao(r) {
-    return {
-      custo: Math.round(r.valor * 0.55),
-      parceiro: (r.flags.inmetro || r.flags.hidro || r.flags.medico) ? Math.round(r.valor * 0.15) : 0,
-      desloc: 500, imposto: 10, margem: 20
-    };
-  }
-  function calcularPiso(r, v) {
-    var custos = num(v.custo) + num(v.parceiro) + num(v.desloc);
-    var imp = Math.min(60, Math.max(0, num(v.imposto))) / 100;
-    var mar = Math.min(80, Math.max(0, num(v.margem))) / 100;
-    var piso = (1 - imp) > 0 ? custos / (1 - imp) : 0;
-    var alvo = (1 - imp - mar) > 0.05 ? custos / (1 - imp - mar) : 0;
-    var lucroEstimado = r.valor * (1 - imp) - custos;
-    var descontoMax = r.valor > 0 ? Math.max(0, (1 - piso / r.valor) * 100) : 0;
-    return { custos: custos, piso: piso, alvo: alvo, lucroEstimado: lucroEstimado, descontoMax: descontoMax };
-  }
-  function textoAudio(r) {
-    var p = calcularPiso(r, pisoPadrao(r));
-    var partes = [];
-    partes.push('Mentor TM. Veredito: ' + r.veredito + '. Nota de encaixe ' + r.score + ' de 100.');
-    partes.push('Objeto: ' + String(r.objeto || '').slice(0, 260) + '.');
-    partes.push('Valor estimado ' + brl(r.valor) + '. Encerramento da proposta em ' + dataBR(r.encerramento) + '.');
-    partes.push('Documentos lidos no PNCP: ' + r.docsLidos.length + ' de ' + r.docs.length + '.');
-    r.motivos.slice(0, 5).forEach(function (m) { partes.push(m); });
-    partes.push('No cenário inicial editável, o piso sem lucro fica em ' + brl(p.piso) + ' e o preço alvo com margem fica em ' + brl(p.alvo) + '. Ajuste os custos reais no card antes de lançar e não lance abaixo do piso.');
-    partes.push('Próximos passos: ' + r.passos.slice(0, 4).join(' '));
-    return partes.join(' ');
-  }
-  function pararAudio(panel) {
-    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
-    if (panel) { var b = panel.querySelector('[data-mv="ouvir"]'); if (b) b.textContent = '▶ Ouvir mentor'; }
-  }
-  function falar(texto, panel) {
-    if (!('speechSynthesis' in window)) {
-      var st = panel && panel.querySelector('.mv-audio-status');
-      if (st) st.textContent = 'Este navegador não tem speechSynthesis; leia a transcrição abaixo. No Chrome do celular o áudio toca neste card.';
-      return;
-    }
-    pararAudio(panel);
-    var frases = String(texto).match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [texto];
-    var voz = null;
+  function lerDocumento(doc, onProgresso) {
+    var chave = 'tm-mentor-doc:' + doc.url;
     try {
-      var vozes = window.speechSynthesis.getVoices() || [];
-      voz = vozes.find(function (v) { return /^pt[-_]BR/i.test(v.lang); }) || vozes.find(function (v) { return /^pt/i.test(v.lang); }) || null;
+      var salvo = localStorage.getItem(chave);
+      if (salvo) return Promise.resolve(salvo);
     } catch (e) {}
-    var btn = panel && panel.querySelector('[data-mv="ouvir"]');
-    var status = panel && panel.querySelector('.mv-audio-status');
-    if (btn) btn.textContent = '🔊 Mentor falando…';
-    if (status) status.textContent = 'Áudio do mentor tocando neste card (pt-BR). Toque em Parar para interromper.';
-    frases.forEach(function (frase, idx) {
-      var u = new SpeechSynthesisUtterance(frase.trim());
-      u.lang = 'pt-BR';
-      if (voz) u.voice = voz;
-      u.rate = 0.98;
-      if (idx === frases.length - 1) {
-        u.onend = function () {
-          if (btn) btn.textContent = '▶ Ouvir mentor';
-          if (status) status.textContent = 'Áudio concluído. Toque em Ouvir mentor para repetir.';
-        };
-      }
-      window.speechSynthesis.speak(u);
+    return fetch('/api/mentor-doc?url=' + encodeURIComponent(doc.url)).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' ao baixar documento');
+      return r.json();
+    }).then(function (dados) {
+      var bin = atob(dados.base64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var cabecalho = String.fromCharCode.apply(null, Array.prototype.slice.call(bytes, 0, 4));
+      if (cabecalho.indexOf('%PDF') === 0) return textoDoPdf(bytes, onProgresso);
+      return new TextDecoder('utf-8').decode(bytes);
+    }).then(function (texto) {
+      try { localStorage.setItem(chave, texto); } catch (e) {}
+      return texto;
     });
   }
 
-  function renderResultado(panel, r, ids) {
-    var compra = r.compra || {};
-    var orgao = (compra.orgaoEntidade && compra.orgaoEntidade.razaoSocial) || (r.local && r.local.orgao) || '';
-    var municipio = compra.unidadeOrgao ? ((compra.unidadeOrgao.municipioNome || '') + '/' + (compra.unidadeOrgao.ufSigla || '')) : ((r.local && (r.local.cidade || r.local.municipio)) || '');
-    var padrao = pisoPadrao(r);
-    var calc = calcularPiso(r, padrao);
-    var audio = textoAudio(r);
-    panel._mvResultado = r;
-    panel._mvAudio = audio;
-    panel._mvIds = ids;
-    var docsHtml = r.docs.length ? '<ul>' + r.docs.map(function (d) {
-      var chars = (d.texto || '').replace(/\s/g, '').length;
-      return '<li><a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.titulo) + '</a>' +
-        (d.tipo ? ' — ' + esc(d.tipo) : '') + (d.paginas ? ' · ' + d.paginas + ' pág.' : '') +
-        ' · ' + (chars > 300 ? chars.toLocaleString('pt-BR') + ' caracteres lidos' + (d.ocr ? ' (OCR)' : '') : '<strong>sem texto extraível</strong>') +
-        (d.erro ? '<br><span class="mv-small">' + esc(d.erro) + '</span>' : '') + '</li>';
-    }).join('') + '</ul>' : '<p>Nenhum documento retornado pela API do PNCP para esta compra.</p>';
-    var itensHtml = r.itens.length ? '<ul>' + r.itens.slice(0, 12).map(function (i) {
-      return '<li>' + esc(i.descricao || ('Item ' + (i.numeroItem || ''))) +
-        (i.quantidade ? ' — ' + esc(i.quantidade) + ' ' + esc(i.unidadeMedida || '') : '') +
-        (i.valorTotal ? ' · ' + brl(i.valorTotal) : '') +
-        (i.tipoBeneficioNome ? ' · benefício: ' + esc(i.tipoBeneficioNome) : '') + '</li>';
-    }).join('') + '</ul>' : '<p class="mv-small">Itens não retornados pela API; conferir no PNCP.</p>';
-    var topicosHtml = r.topicos.map(function (t) {
-      var pill = t.nome === 'Subcontratação' && r.flags.subVedada ? '<span class="mv-pill bad">vedada</span>'
-        : t.achou ? '<span class="mv-pill warn">encontrado</span>'
-        : '<span class="mv-pill good">não localizado</span>';
-      var corpo = '';
-      if (t.extra) corpo += '<div class="mv-evidence">' + esc(t.extra) + '</div>';
-      if (t.trechos && t.trechos.length) corpo += t.trechos.map(function (x) { return '<div class="mv-evidence">“' + esc(x) + '”</div>'; }).join('');
-      else if (!t.extra) corpo += '<div class="mv-evidence">Não localizado nos documentos lidos — não significa que não exista; confirmar no TR/edital completo.</div>';
-      return '<div class="mv-topic"><strong>' + esc(t.nome) + '</strong>' + pill + corpo + '</div>';
-    }).join('');
-    panel.innerHTML =
-      '<h3>🧭 Mentor / Varredura</h3>' +
-      '<p><strong>' + esc(orgao) + '</strong>' + (municipio ? ' · ' + esc(municipio) : '') + '</p>' +
-      '<p>' + esc(r.objeto) + '</p>' +
-      '<p>Valor estimado: <strong>' + brl(r.valor) + '</strong> · Encerramento: <strong>' + esc(dataBR(r.encerramento)) + '</strong>' +
-      (compra.modalidadeNome ? ' · ' + esc(compra.modalidadeNome) : '') +
-      (compra.modoDisputaNome ? ' · disputa ' + esc(compra.modoDisputaNome) : '') + '</p>' +
-      '<div class="mv-verdict ' + r.classe + '">' + esc(r.veredito) + ' <span style="font-size:13px;font-weight:600">(encaixe ' + r.score + '/100)</span></div>' +
-      '<div><button type="button" class="mv-btn" data-mv="ouvir">▶ Ouvir mentor</button>' +
-      '<button type="button" class="mv-btn secondary" data-mv="parar">⏹ Parar áudio</button>' +
-      '<button type="button" class="mv-btn secondary" data-mv="refazer">↻ Refazer varredura</button>' +
-      '<button type="button" class="mv-btn secondary" data-mv="fechar">Fechar</button></div>' +
-      '<p class="mv-audio-status mv-small">Áudio do mentor neste card, em pt-BR, sem abrir conversa.</p>' +
-      '<h4>Por que esse veredito</h4>' +
-      (r.motivos.length ? '<ul>' + r.motivos.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' : '<p>Sem bloqueios localizados nos documentos lidos. Ainda assim, conferir habilitação e custos reais.</p>') +
-      '<h4>Documentos do PNCP lidos (' + r.docsLidos.length + '/' + r.docs.length + ')</h4>' + docsHtml +
-      '<h4>Itens (PNCP)</h4>' + itensHtml +
-      '<h4>Análise do TR / anexos</h4>' + topicosHtml +
-      '<h4>Piso / lucro (editável)</h4>' +
-      '<p class="mv-small">Cenário inicial automático (custo direto 55% do estimado' + ((r.flags.inmetro || r.flags.hidro || r.flags.medico) ? ' + parceiro 15%' : '') + ' + deslocamento R$ 500). <strong>Não é o custo real da TM</strong>: ajuste com cotações reais antes de lançar.</p>' +
-      '<div class="mv-grid">' +
-      '<label>Custo direto (equipe/material)<input data-mv-calc="custo" type="number" inputmode="decimal" min="0" step="10" value="' + padrao.custo + '"></label>' +
-      '<label>Parceiro/subcontratado<input data-mv-calc="parceiro" type="number" inputmode="decimal" min="0" step="10" value="' + padrao.parceiro + '"></label>' +
-      '<label>Deslocamento/diárias/retorno<input data-mv-calc="desloc" type="number" inputmode="decimal" min="0" step="10" value="' + padrao.desloc + '"></label>' +
-      '<label>Impostos/taxas (%)<input data-mv-calc="imposto" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="' + padrao.imposto + '"></label>' +
-      '<label>Margem alvo (%)<input data-mv-calc="margem" type="number" inputmode="decimal" min="0" max="80" step="1" value="' + padrao.margem + '"></label>' +
+  function lista(titulo, itens, cor) {
+    if (!itens.length) return '';
+    return '<div data-mv-secao="' + esc(titulo) + '" style="margin:10px 0"><strong style="color:' + cor + '">' + esc(titulo) + '</strong><ul style="margin:6px 0 0 18px;padding:0">' +
+      itens.map(function (i) { return '<li style="margin:4px 0">' + esc(i) + '</li>'; }).join('') + '</ul></div>';
+  }
+  var STATUS_CHECKLIST = {
+    ok: ['JÁ OK', '#4ade80'], enviar: ['TALES ENVIAR', '#facc15'],
+    confirmar: ['CONFIRMAR', '#facc15'], nao_tem: ['NÃO TEM — BLOQUEIO', '#f87171']
+  };
+  function campoFin(id, rotulo, valor) {
+    return '<label style="display:block;font-size:12px;opacity:.9">' + esc(rotulo) +
+      '<input id="' + id + '" type="number" step="any" value="' + esc(valor) + '" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0"></label>';
+  }
+  function render(panel, card, dados, a) {
+    var corVeredito = a.veredito === 'NÃO ENTRAR' ? '#f87171' : (a.veredito === 'PODE ENTRAR' ? '#4ade80' : '#facc15');
+    var f = a.financeiro;
+    var checklistHtml = '<div data-mv-secao="Checklist" style="margin:10px 0"><strong>Checklist de documentos deste edital</strong>' +
+      a.checklist.map(function (i) {
+        var st = STATUS_CHECKLIST[i.status] || STATUS_CHECKLIST.confirmar;
+        return '<div style="margin:8px 0;padding:8px;border:1px solid #334155;border-radius:8px">' +
+          '<span style="color:' + st[1] + ';font-weight:700">' + st[0] + '</span> — ' + esc(i.item) +
+          '<div style="opacity:.85;margin-top:3px">' + esc(i.detalhe) + '</div>' +
+          (i.trecho ? '<div style="opacity:.7;margin-top:4px;font-size:12px">Evidência (' + esc(i.documento) + '): “' + esc(i.trecho.slice(0, 280)) + '”</div>' : '') +
+          '</div>';
+      }).join('') + '</div>';
+    var evidenciasHtml = a.evidencias.length
+      ? '<div data-mv-secao="Evidências" style="margin:10px 0"><strong>Evidências nos documentos (trecho literal)</strong>' +
+        a.evidencias.map(function (e) {
+          return '<div style="margin:8px 0;padding:8px;border-left:3px solid #38bdf8;background:rgba(56,189,248,.08)"><strong>' + esc(e.rotulo) + '</strong> — ' + esc(e.documento) + '<div style="margin-top:4px">“' + esc(e.trecho.slice(0, 420)) + '”</div></div>';
+        }).join('') + '</div>'
+      : '<p style="opacity:.8">Nenhum trecho de risco localizado nos documentos lidos deste edital.</p>';
+    var docsHtml = dados.documentos.length
+      ? '<p style="opacity:.85">Documentos varridos deste card: ' + dados.documentos.map(function (d) { return esc(d.titulo); }).join(' · ') + ' (' + a.totalCaracteres.toLocaleString('pt-BR') + ' caracteres lidos).</p>'
+      : '<p style="color:#facc15">Nenhum documento localizado no PNCP para este card — análise só pelo objeto.</p>';
+    var itensHtml = dados.itens && dados.itens.length
+      ? '<p style="opacity:.85">Itens do PNCP: ' + dados.itens.slice(0, 12).map(function (i) { return esc(i.descricao || i.nome || ''); }).filter(Boolean).join(' · ') + '</p>' : '';
+    panel.querySelector('.tm-mentor-conteudo').innerHTML =
+      '<div data-mv-secao="Veredito" style="font-size:20px;font-weight:800;color:' + corVeredito + '">Veredito: ' + esc(a.veredito) + '</div>' +
+      '<p style="opacity:.9">' + esc(card.orgao_nome || card.orgao || '') + ' · ' + esc(a.cidade || 'cidade não informada') +
+      ' · ' + esc(card.modalidade_nome || ROBO.modalidadesNomes[a.modalidadeId] || '') + ' · ' + brl(a.valor) +
+      (card.data_fim || card.data_sessao ? ' · prazo ' + dataBR(card.data_fim || card.data_sessao) : '') + '</p>' +
+      '<p style="opacity:.85">Alinhamento robô: cidade ' + (a.alinhamentoRobo.cidadeOk ? 'no escopo' : 'FORA do escopo') +
+      ' · modalidade ' + (a.alinhamentoRobo.modalidadeOk ? 'aceita' : 'NÃO aceita') +
+      ' · teto ' + brl(ROBO.tetoAbsoluto) + ' ' + (a.alinhamentoRobo.tetoOk ? 'respeitado' : 'ESTOURADO') +
+      (a.alinhamentoRobo.palavra ? ' · palavra: ' + esc(a.alinhamentoRobo.palavra) : '') +
+      (a.alinhamentoRobo.exclusao ? ' · exclusão citada: ' + esc(a.alinhamentoRobo.exclusao) : '') +
+      ' · subcontratação: ' + esc(a.subcontratacao.replace('_', ' ')) + '.</p>' +
+      lista('Por que não entrar', a.bloqueios, '#f87171') +
+      lista('Pode', a.pode, '#4ade80') +
+      lista('Não pode', a.naoPode, '#f87171') +
+      lista('Condições', a.condicoes, '#facc15') +
+      evidenciasHtml + checklistHtml +
+      '<div data-mv-secao="Distância e lucro" style="margin:10px 0"><strong>Base São José dos Campos → ' + esc(a.cidade || '?') + '</strong>' +
+      '<p style="margin:6px 0">' + (a.distanciaKm == null ? 'Distância não estimada automaticamente — confirmar rota e pedágio.' : 'Cerca de ' + a.distanciaKm + ' km por trecho (estimativa rodoviária; confirmar rota/pedágio).') +
+      ' Deslocamento do cenário: ' + brl(f.deslocamento) + '.</p>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+      campoFin('mv-valor', 'Valor / preço lançado (R$)', f.valor) +
+      campoFin('mv-custo-direto', 'Custo direto (%)', f.custoDiretoPct) +
+      campoFin('mv-impostos', 'Impostos/taxas (%)', f.impostosPct) +
+      campoFin('mv-deslocamento', 'Deslocamento total (R$)', f.deslocamento) +
+      campoFin('mv-outros', 'Outros custos (R$)', f.outrosCustos) +
       '</div>' +
-      '<div class="mv-piso"><p>Custos totais: <strong data-mv-out="custos">' + brl(calc.custos) + '</strong><br>' +
-      'Piso sem lucro (não lançar abaixo): <strong data-mv-out="piso">' + brl(calc.piso) + '</strong><br>' +
-      'Preço alvo com margem: <strong data-mv-out="alvo">' + brl(calc.alvo) + '</strong><br>' +
-      'Lucro se fechar no valor estimado: <strong data-mv-out="lucro">' + brl(calc.lucroEstimado) + '</strong><br>' +
-      'Desconto máximo até o piso: <strong data-mv-out="desconto">' + calc.descontoMax.toFixed(1).replace('.', ',') + '%</strong></p>' +
-      '<p class="mv-small" data-mv-out="alerta">' + (calc.alvo > r.valor && r.valor > 0 ? '⚠️ Preço alvo acima do valor estimado: só vale disputar se os custos reais caírem ou se aceitar margem menor — nunca abaixo do piso.' : 'Preço alvo dentro do valor estimado neste cenário.') + '</p></div>' +
-      '<h4>Próximos passos</h4><ol>' + r.passos.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ol>' +
-      '<details><summary>Transcrição do áudio do mentor</summary><p>' + esc(audio) + '</p></details>' +
-      '<p class="mv-small">Fonte: API pública do PNCP (compra, itens e arquivos) + leitura dos documentos disponíveis (OCR quando digitalizado). Varredura em ' + esc(dataBR(r.geradoEm)) + '. Confira sempre o edital/TR oficial antes de lançar.</p>';
-    ligarPainel(panel);
+      '<p style="margin:8px 0">Lucro do cenário: <strong style="color:' + (f.lucro >= f.lucroMinimo ? '#4ade80' : '#f87171') + '">' + brl(f.lucro) + '</strong>' +
+      ' · piso obrigatório ' + brl(f.lucroMinimo) + ' · custo total máximo p/ fechar o piso: <strong>' + brl(f.custoTotalMaximo) + '</strong>.</p>' +
+      '<button type="button" data-mv-recalcular style="padding:8px 14px;border-radius:8px;border:0;background:#0ea5e9;color:#fff;font-weight:700">Recalcular com custos reais</button></div>' +
+      docsHtml + itensHtml +
+      '<details data-mv-secao="Transcrição" style="margin:10px 0"><summary style="cursor:pointer;font-weight:700">Transcrição da voz (gerada deste edital)</summary>' +
+      '<p class="mv-transcricao" style="margin:8px 0;line-height:1.5">' + esc(a.transcricaoVoz) + '</p></details>' +
+      '<p style="opacity:.75;font-size:12px">Análise gerada dos documentos deste card. Confira trechos e checklist antes de propor; custo direto/impostos são cenário editável, não cotação.</p>';
+    panel.dataset.tmVeredito = a.veredito;
+    panel._tmAnalise = a;
+    window.TM_MENTOR_ANALISES = window.TM_MENTOR_ANALISES || {};
+    window.TM_MENTOR_ANALISES[String(card.id || card.numero || a.cidade)] = a;
   }
 
-  function ligarPainel(panel) {
-    panel.querySelectorAll('[data-mv]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var acao = b.getAttribute('data-mv');
-        if (acao === 'ouvir') falar(panel._mvAudio || '', panel);
-        if (acao === 'parar') { pararAudio(panel); var s = panel.querySelector('.mv-audio-status'); if (s) s.textContent = 'Áudio parado.'; }
-        if (acao === 'fechar') { pararAudio(panel); panel.remove(); }
-        if (acao === 'refazer') {
-          var ids = panel._mvIds;
-          if (ids) { cache.delete(ids.chave); executar(panel, ids, true); }
-        }
+  function carregar(panel, card) {
+    var conteudo = panel.querySelector('.tm-mentor-conteudo');
+    var compraRef = extrairCompra(card.link_pncp || card.link_edital || '');
+    if (!compraRef) {
+      var semLink = analisarEdital(card, []);
+      panel._tmDados = { documentos: [], itens: [], textos: [] };
+      render(panel, card, panel._tmDados, semLink);
+      return Promise.resolve(semLink);
+    }
+    var chave = compraRef.cnpj + '/' + compraRef.ano + '/' + compraRef.sequencial;
+    if (cache.has(chave)) {
+      var pronto = cache.get(chave);
+      panel._tmDados = pronto.dados;
+      render(panel, card, pronto.dados, analisarEdital(card, pronto.dados.textos));
+      return Promise.resolve(panel._tmAnalise);
+    }
+    conteudo.innerHTML = '<p>🔎 Mentor varrendo os documentos deste edital no PNCP…</p>';
+    var base = baseCompra(compraRef);
+    return Promise.all([
+      fetchJson(base).catch(function () { return {}; }),
+      fetchJson(base + '/itens?pagina=1&tamanhoPagina=100').catch(function () { return []; }),
+      fetchJson(base + '/arquivos').catch(function () { return []; })
+    ]).then(function (res) {
+      var arquivos = Array.isArray(res[2]) ? res[2] : [];
+      var documentos = arquivos.map(function (arq, i) {
+        return {
+          titulo: arq.titulo || arq.nome || ('Documento ' + (i + 1)),
+          url: arq.url || ('https://pncp.gov.br/pncp-api/v1/orgaos/' + compraRef.cnpj + '/compras/' + compraRef.ano + '/' + compraRef.sequencial + '/arquivos/' + (arq.sequencialDocumento || i + 1))
+        };
       });
-    });
-    panel.querySelectorAll('[data-mv-calc]').forEach(function (inp) {
-      inp.addEventListener('input', function () {
-        var r = panel._mvResultado; if (!r) return;
-        var v = {};
-        panel.querySelectorAll('[data-mv-calc]').forEach(function (i) { v[i.getAttribute('data-mv-calc')] = i.value; });
-        var c = calcularPiso(r, v);
-        function set(nome, txt) { var el = panel.querySelector('[data-mv-out="' + nome + '"]'); if (el) el.textContent = txt; }
-        set('custos', brl(c.custos)); set('piso', brl(c.piso)); set('alvo', brl(c.alvo));
-        set('lucro', brl(c.lucroEstimado)); set('desconto', c.descontoMax.toFixed(1).replace('.', ',') + '%');
-        set('alerta', c.alvo > r.valor && r.valor > 0 ? '⚠️ Preço alvo acima do valor estimado: só vale disputar se os custos reais caírem ou se aceitar margem menor — nunca abaixo do piso.' : 'Preço alvo dentro do valor estimado neste cenário.');
+      var textos = [];
+      var fila = Promise.resolve();
+      documentos.forEach(function (doc) {
+        fila = fila.then(function () {
+          conteudo.innerHTML = '<p>📄 Lendo “' + esc(doc.titulo) + '” deste edital…</p>';
+          return lerDocumento(doc, function (msg) {
+            conteudo.innerHTML = '<p>📄 ' + esc(doc.titulo) + ': ' + esc(msg) + '</p>';
+          }).then(function (texto) {
+            textos.push({ titulo: doc.titulo, texto: texto });
+          }).catch(function (erro) {
+            textos.push({ titulo: doc.titulo, texto: '' });
+            console.warn('[Mentor] documento não lido', doc.titulo, erro);
+          });
+        });
       });
+      return fila.then(function () {
+        var dados = { compra: res[0], itens: Array.isArray(res[1]) ? res[1] : [], documentos: documentos, textos: textos };
+        cache.set(chave, { dados: dados });
+        panel._tmDados = dados;
+        render(panel, card, dados, analisarEdital(card, textos));
+        return panel._tmAnalise;
+      });
+    }).catch(function (erro) {
+      console.warn('[Mentor] varredura falhou', erro);
+      var provisorio = analisarEdital(card, []);
+      panel._tmDados = { documentos: [], itens: [], textos: [] };
+      render(panel, card, panel._tmDados, provisorio);
+      return provisorio;
     });
   }
 
-  function idsDoBotao(btn, card) {
-    var bruto = btn.getAttribute('data-id') || '';
-    var m = bruto.match(/(\d{14})_(\d{4})_(\d+)/);
-    if (!m && card) m = (card.textContent || '').match(/(\d{14})_(\d{4})_(\d+)/);
-    if (!m) return null;
-    return { cnpj: m[1], ano: m[2], seq: m[3], chave: m[1] + '_' + m[2] + '_' + m[3] };
-  }
-  function localDoCard(chave) {
-    try {
-      if (typeof licitacoesData !== 'undefined' && Array.isArray(licitacoesData)) {
-        return licitacoesData.find(function (x) { return x && x.id === chave; }) || null;
-      }
-    } catch (e) {}
-    return null;
-  }
-  async function executar(panel, ids, forcar) {
-    injectStyle();
-    if (!forcar && cache.has(ids.chave)) {
-      renderResultado(panel, cache.get(ids.chave), ids);
-      falar(panel._mvAudio, panel);
-      return;
+  function abrirPanel(botao) {
+    var cardEl = botao.closest('[data-card], .card, article, li, section') || botao.parentElement;
+    var panel = cardEl.querySelector('.tm-mentor-panel');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.className = 'tm-mentor-panel';
+      panel.style.cssText = 'margin:14px 0;padding:14px;border:1px solid #1e3a5f;border-radius:14px;background:#0b1220;color:#e2e8f0;text-align:left';
+      panel.innerHTML = '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center">' +
+        '<strong>🧭 Mentor TM — análise deste edital</strong>' +
+        '<button type="button" class="btn-ouvir-mentor" style="padding:8px 14px;border-radius:999px;border:0;background:#7c3aed;color:#fff;font-weight:700">🔊 Ouvir Mentor</button></div>' +
+        '<div class="tm-mentor-conteudo" style="margin-top:10px;line-height:1.45"></div>';
+      cardEl.appendChild(panel);
+      panel.addEventListener('click', function (ev) {
+        if (!ev.target.closest('[data-mv-recalcular]')) return;
+        var num = function (id) { var el = panel.querySelector('#' + id); return el ? Number(el.value) : 0; };
+        var dados = panel._tmDados || { documentos: [], itens: [], textos: [] };
+        var nova = analisarEdital(panel._tmCard, dados.textos, { financeiro: {
+          valor: num('mv-valor'), custoDiretoPct: num('mv-custo-direto'), impostosPct: num('mv-impostos'),
+          deslocamento: num('mv-deslocamento'), outrosCustos: num('mv-outros')
+        } });
+        render(panel, panel._tmCard, dados, nova);
+      });
     }
-    panel.innerHTML = '<h3>🧭 Mentor / Varredura</h3><p class="mv-status">Buscando compra, itens e documentos na API do PNCP…</p>' +
-      '<p class="mv-small">PNCP ' + esc(ids.chave) + ' · sem abrir conversa. Se o TR for digitalizado, o OCR pode levar alguns minutos na primeira vez (depois fica em cache neste aparelho).</p>';
-    function status(msg) { var el = panel.querySelector('.mv-status'); if (el) el.textContent = msg; }
-    var baseConsulta = 'https://pncp.gov.br/api/consulta/v1/orgaos/' + ids.cnpj + '/compras/' + ids.ano + '/' + ids.seq;
-    var baseApi = 'https://pncp.gov.br/pncp-api/v1/orgaos/' + ids.cnpj + '/compras/' + ids.ano + '/' + ids.seq;
-    var resultados = await Promise.allSettled([
-      fetchJSONFirst([baseConsulta, baseApi]),
-      fetchJSONFirst([baseApi + '/itens', baseConsulta + '/itens']),
-      fetchJSONFirst([baseApi + '/arquivos', 'https://pncp.gov.br/api/pncp/v1/orgaos/' + ids.cnpj + '/compras/' + ids.ano + '/' + ids.seq + '/arquivos'])
-    ]);
-    var compra = resultados[0].status === 'fulfilled' ? resultados[0].value : null;
-    var itens = resultados[1].status === 'fulfilled' && Array.isArray(resultados[1].value) ? resultados[1].value : [];
-    var arquivos = resultados[2].status === 'fulfilled' && Array.isArray(resultados[2].value) ? resultados[2].value : [];
-    if (!compra && !arquivos.length) {
-      panel.innerHTML = '<h3>🧭 Mentor / Varredura</h3><p><strong>Não consegui consultar o PNCP agora.</strong></p>' +
-        '<p class="mv-small">' + esc(resultados.map(function (r) { return r.status === 'rejected' ? String(r.reason && r.reason.message || r.reason) : 'ok'; }).join(' · ')) + '</p>' +
-        '<p><a href="https://pncp.gov.br/app/editais/' + ids.cnpj + '/' + ids.ano + '/' + ids.seq + '" target="_blank" rel="noopener">Abrir o edital no PNCP</a></p>' +
-        '<button type="button" class="mv-btn" data-mv="refazer">↻ Tentar de novo</button>' +
-        '<button type="button" class="mv-btn secondary" data-mv="fechar">Fechar</button>';
-      panel._mvIds = ids;
-      ligarPainel(panel);
-      return;
+    var card = {};
+    try { card = JSON.parse(botao.dataset.card || cardEl.dataset.card || '{}'); } catch (e) {}
+    if (!card.objeto) {
+      var tituloEl = cardEl.querySelector('h1,h2,h3,h4');
+      card.objeto = tituloEl ? tituloEl.textContent.trim() : '';
     }
-    arquivos = arquivos.slice().sort(function (a, b) { return prioridadeDoc(a) - prioridadeDoc(b); }).slice(0, 6);
-    var budget = { restantes: 24 };
-    var docs = [];
-    for (var i = 0; i < arquivos.length; i++) {
-      status('Lendo documento ' + (i + 1) + ' de ' + arquivos.length + ': ' + (arquivos[i].titulo || arquivos[i].tipoDocumentoNome || 'documento') + '…');
-      docs.push(await lerDocumento(ids, arquivos[i], i, status, { forcar: !!forcar, budget: budget }));
-    }
-    status('Analisando CAT/atestado, INMETRO, hidrostático, subcontratação, médico, prazos, garantia, custos e ME/EPP…');
-    var resultado = analisar({ compra: compra, itens: itens, docs: docs, local: localDoCard(ids.chave) });
-    cache.set(ids.chave, resultado);
-    renderResultado(panel, resultado, ids);
-    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    falar(panel._mvAudio, panel);
-  }
-  function aoClicarMentor(event) {
-    var btn = event.target && event.target.closest ? event.target.closest('[data-acao="mentor"]') : null;
-    if (!btn) return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-    injectStyle();
-    try { if (window.speechSynthesis) window.speechSynthesis.getVoices(); } catch (e) {}
-    var card = btn.closest('article') || btn.parentElement;
-    var ids = idsDoBotao(btn, card);
-    var existente = card ? card.querySelector('.mv-panel') : null;
-    if (existente) { pararAudio(existente); existente.remove(); return; }
-    var panel = document.createElement('section');
-    panel.className = 'mv-panel';
-    panel.setAttribute('aria-live', 'polite');
-    if (card) card.appendChild(panel); else btn.insertAdjacentElement('afterend', panel);
-    if (!ids) {
-      panel.innerHTML = '<h3>🧭 Mentor / Varredura</h3><p>Não identifiquei o código PNCP (CNPJ_ano_sequencial) neste card.</p>' +
-        '<button type="button" class="mv-btn secondary" data-mv="fechar">Fechar</button>';
-      ligarPainel(panel);
-      return;
-    }
-    executar(panel, ids, false).catch(function (e) {
-      panel.innerHTML = '<h3>🧭 Mentor / Varredura</h3><p><strong>Falha na varredura:</strong> ' + esc(e && e.message || e) + '</p>' +
-        '<button type="button" class="mv-btn" data-mv="refazer">↻ Tentar de novo</button>' +
-        '<button type="button" class="mv-btn secondary" data-mv="fechar">Fechar</button>';
-      panel._mvIds = ids;
-      ligarPainel(panel);
+    panel._tmCard = card;
+    return carregar(panel, card).then(function (a) {
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return a;
     });
   }
-  function iniciar() {
-    injectStyle();
-    relabel();
-    document.addEventListener('click', aoClicarMentor, true);
-    var timer = null;
-    var obs = new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(relabel, 150); });
-    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
-  else iniciar();
+
+  document.addEventListener('click', function (ev) {
+    var botao = ev.target.closest('[data-acao="mentor"], .tm-mentor-btn');
+    if (!botao) return;
+    ev.preventDefault();
+    abrirPanel(botao);
+  }, true);
+
+  window.TM_MENTOR = {
+    PERFIL: PERFIL, ROBO: ROBO,
+    analisarEdital: analisarEdital,
+    gerarChecklist: gerarChecklist,
+    gerarTranscricao: gerarTranscricao,
+    distanciaSJC: distanciaSJC,
+    normalizar: norm
+  };
+  window.__tmMentorVarredura = true;
 })();
