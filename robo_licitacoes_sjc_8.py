@@ -21,7 +21,10 @@ BASE_DIR = Path(__file__).resolve().parent
 ARQUIVO_JSON = BASE_DIR / "licitacoes.json"
 ARQUIVO_DESCARTADOS = BASE_DIR / "descartados.json"; ARQUIVO_CANCELADOS = BASE_DIR / "cancelados.json"; carregar_ids_cancelados = lambda: {str(i.get("id")) for i in (json.loads(ARQUIVO_CANCELADOS.read_text(encoding="utf-8")) if ARQUIVO_CANCELADOS.exists() else []) if isinstance(i, dict) and i.get("id")} | {i for i in (json.loads(ARQUIVO_CANCELADOS.read_text(encoding="utf-8")) if ARQUIVO_CANCELADOS.exists() else []) if isinstance(i, str)}
 
-URL_PNCP = "https://pncp.gov.br"
+exec("""try:
+ IDS_CANCELADOS.update(requests.get('https://tm-engenharia-oficial.vercel.app/api/disputas?cancelados=1',timeout=15).json().get('ids') or [])
+except Exception as e:
+ print('cancelados servidor:',e)"""); URL_PNCP = "https://pncp.gov.br"
 URL_QUERIDO_DIARIO = "https://api.queridodiario.ok.org.br/gazettes"
 
 URL_PLANILHA_TM = os.getenv("URL_PLANILHA_TM", "")  # GitHub Secret URL_PLANILHA_TM
