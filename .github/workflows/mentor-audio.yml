@@ -27,4 +27,4 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add audio/mentor-saesa.mp3
           git diff --cached --quiet || git commit -m 'Audio mentor SAESA pre-gerado (AntonioNeural)'
-          git push
+          git pull --rebase origin main && git push
