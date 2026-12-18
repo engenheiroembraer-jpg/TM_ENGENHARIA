@@ -59,7 +59,7 @@ function edgeTts(texto, offsetSeg, tentativa) {
       const comPausas = escXml(texto).replace(/([.!?])\s+/g, '$1<break time="380ms"/> ');
       const ssml = '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="pt-BR">' +
         '<voice name="' + (process.env.TM_TTS_VOZ_EDGE || 'pt-BR-AntonioNeural') + '">' +
-        '<prosody rate="-6%" pitch="-2Hz">' + comPausas + '</prosody></voice></speak>';
+        '<prosody rate="-8%" pitch="-2Hz">' + comPausas + '</prosody></voice></speak>';
       ws.send('X-RequestId:' + connId + '\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:' + ts + 'Z\r\nPath:ssml\r\n\r\n' + ssml);
     });
     ws.on('message', (data, isBinary) => {
