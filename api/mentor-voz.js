@@ -1,9 +1,9 @@
 /* TM Engenharia — voz neural gerada do mentor, sem chave paga do usuario.
    Principal: Microsoft Edge TTS, voz pt-BR-AntonioNeural (masculina natural),
    gerada no servidor e guardada em cache pelo cliente, por texto/edital.
-   Se houver OPENAI_API_KEY/ELEVENLABS_API_KEY, pode usar esse provedor.
-   Nunca usa a voz do Google. */
+   Nunca usa a voz do Google, nunca speechSynthesis como solucao. */
 import crypto from 'node:crypto';
+import WebSocket from 'ws';
 
 function escXml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -21,16 +21,27 @@ function edgeTts(texto) {
     const url = 'wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1' +
       '?TrustedClientToken=' + token +
       '&Sec-MS-GEC=' + secMsGec(token) +
-      '&Sec-MS-GEC-Version=1-130.0.2849.68' +
+      '&Sec-MS-GEC-Version=1-143.0.3650.75' +
       '&ConnectionId=' + connId;
-    let ws;
-    try { ws = new WebSocket(url); } catch (e) { return reject(e); }
-    ws.binaryType = 'arraybuffer';
+    const ws = new WebSocket(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0',
+        'Origin': 'chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold',
+        'Accept-Encoding': 'gzip, deflate, br',
+        'Accept-Language': 'pt-BR,pt;q=0.9'
+      }
+    });
     const partes = [];
-    const timer = setTimeout(() => { try { ws.close(); } catch (e) {} reject(new Error('edge_tts_timeout')); }, 45000);
-    const falhar = (e) => { clearTimeout(timer); reject(e instanceof Error ? e : new Error(String(e))); };
-    ws.onerror = () => falhar(new Error('edge_tts_erro'));
-    ws.onopen = () => {
+    let pronto = false;
+    const timer = setTimeout(() => { try { ws.close(); } catch (e) {} if (!pronto) reject(new Error('edge_tts_timeout')); }, 45000);
+    const concluir = () => {
+      if (pronto) return; pronto = true; clearTimeout(timer);
+      try { ws.close(); } catch (e) {}
+      const buf = Buffer.concat(partes);
+      if (buf.length > 1000) resolve(buf); else reject(new Error('edge_tts_vazio'));
+    };
+    ws.on('error', (e) => { if (!pronto) { pronto = true; clearTimeout(timer); reject(e); } });
+    ws.on('open', () => {
       const ts = new Date().toISOString();
       ws.send('X-Timestamp:' + ts + '\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n' +
         JSON.stringify({ context: { synthesis: { audio: { metadataoptions: { sentenceBoundaryEnabled: false, wordBoundaryEnabled: false }, outputFormat: 'audio-24khz-48kbitrate-mono-mp3' } } } }));
@@ -39,35 +50,24 @@ function edgeTts(texto) {
         '<voice name="' + (process.env.TM_TTS_VOZ_EDGE || 'pt-BR-AntonioNeural') + '">' +
         '<prosody rate="-6%" pitch="-2Hz">' + comPausas + '</prosody></voice></speak>';
       ws.send('X-RequestId:' + connId + '\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:' + ts + 'Z\r\nPath:ssml\r\n\r\n' + ssml);
-    };
-    ws.onmessage = (ev) => {
-      if (typeof ev.data === 'string') {
-        if (ev.data.includes('Path:turn.end')) {
-          clearTimeout(timer);
-          try { ws.close(); } catch (e) {}
-          const buf = Buffer.concat(partes);
-          if (buf.length > 1000) resolve(buf); else reject(new Error('edge_tts_vazio'));
-        }
+    });
+    ws.on('message', (data, isBinary) => {
+      if (!isBinary) {
+        if (data.toString().includes('Path:turn.end')) concluir();
         return;
       }
-      const buf = Buffer.from(ev.data);
+      const buf = Buffer.from(data);
       const marcador = Buffer.from('Path:audio\r\n');
       const idx = buf.indexOf(marcador);
       if (idx >= 0) partes.push(buf.slice(idx + marcador.length));
-    };
-    ws.onclose = () => {
-      if (partes.length) {
-        clearTimeout(timer);
-        const buf = Buffer.concat(partes);
-        if (buf.length > 1000) resolve(buf);
-      }
-    };
+    });
+    ws.on('close', () => { if (partes.length) concluir(); });
   });
 }
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST' && req.method !== 'GET') return res.status(405).json({ erro: 'metodo' });
@@ -97,5 +97,5 @@ export default async function handler(req, res) {
   } catch (e) {
     return res.status(502).json({ erro: 'tts_erro', detalhe: String(e && e.message || e) });
   }
-};
+}
 export const config = { maxDuration: 60 };
