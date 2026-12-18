@@ -1,8 +1,12 @@
-name: Mentor audio pre-gerado
+name: Mentor audio pre-gerado Antonio por card
 on:
   workflow_dispatch:
   push:
     paths:
+      - 'licitacoes.json'
+      - 'mentor-varredura.js'
+      - 'scripts/extrair-textos-mentor.py'
+      - 'scripts/gerar-transcricoes-mentor.mjs'
       - 'audio/roteiro-*.txt'
       - '.github/workflows/mentor-audio.yml'
 permissions:
@@ -15,16 +19,32 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Instalar edge-tts
-        run: pip install --upgrade edge-tts
-      - name: Gerar MP3 neural pt-BR Antonio
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar edge-tts, pypdf e OCR
         run: |
-          edge-tts --voice pt-BR-AntonioNeural --rate=-6% --pitch=-2Hz --file audio/roteiro-saesa.txt --write-media audio/mentor-saesa.mp3
-          ls -lh audio/mentor-saesa.mp3
-      - name: Commitar audio gerado
+          pip install --upgrade edge-tts pypdf
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-por poppler-utils
+      - name: Extrair documentos de cada card no PNCP
+        run: python scripts/extrair-textos-mentor.py
+      - name: Gerar transcrição de cada card com a análise do Mentor
+        run: node scripts/gerar-transcricoes-mentor.mjs
+      - name: Gerar MP3 Antonio de cada card e do SAESA
+        run: |
+          edge-tts --voice pt-BR-AntonioNeural --rate=-8% --pitch=-2Hz --file audio/roteiro-saesa.txt --write-media audio/mentor-saesa.mp3
+          for txt in audio/[0-9]*.txt; do
+            [ -f "$txt" ] || continue
+            mp3="${txt%.txt}.mp3"
+            echo "Gerando $mp3"
+            edge-tts --voice pt-BR-AntonioNeural --rate=-8% --pitch=-2Hz --file "$txt" --write-media "$mp3"
+          done
+          ls -lh audio/*.mp3 audio/manifest.json
+      - name: Commitar audios gerados
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add audio/mentor-saesa.mp3
-          git diff --cached --quiet || git commit -m 'Audio mentor SAESA pre-gerado (AntonioNeural)'
+          git add audio/
+          git diff --cached --quiet || git commit -m 'Audio Mentor Antonio pre-gerado por card'
           git pull --rebase origin main && git push
