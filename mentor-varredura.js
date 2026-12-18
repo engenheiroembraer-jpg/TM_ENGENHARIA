@@ -230,8 +230,8 @@
     var out = [], seen = {}, m;
     var re = new RegExp(regex.source, 'gi');
     while ((m = re.exec(textoNorm)) && out.length < (max || 2)) {
-      var ini = Math.max(0, m.index - 150);
-      var fim = Math.min(textoOriginal.length, m.index + m[0].length + 230);
+      var ini = Math.max(0, m.index - 90);
+      var fim = Math.min(textoOriginal.length, m.index + m[0].length + 180);
       var trecho = textoOriginal.slice(ini, fim).replace(/\s+/g, ' ').trim();
       var chave = trecho.slice(0, 90).toLowerCase();
       if (!seen[chave]) { seen[chave] = 1; out.push((ini > 0 ? '…' : '') + trecho + (fim < textoOriginal.length ? '…' : '')); }
@@ -256,7 +256,7 @@
     var diasRestantes = fimProposta && !isNaN(fimProposta) ? Math.ceil((fimProposta - agora) / 86400000) : null;
     var f = {
       cat: tem(n, /certidao de acervo|acervo tecnico|\bcat\b/), 
-      atestado: tem(n, /atestado|capacidade tecnica|qualificacao tecnica|aptidao tecnica|comprovacao de experiencia/), 
+      atestado: tem(n, /atestado de capacidade|atestados? (que|de) comprov|capacidade tecnica|qualificacao tecnica|aptidao tecnica|comprovacao de experiencia/), 
       inmetro: tem(n, /inmetro|registro do objeto|organismo de inspecao|empresa registrada|certificado de conformidade/), 
       hidro: tem(n, /hidrostatic|ensaio de pressao|teste de pressao/), 
       extintor: tem(n, /extintor|recarga|mangueira de incendio|hidrante/), 
@@ -279,19 +279,19 @@
     f.meEppExclusivo = /exclusiv/i.test(beneficioTexto) || tem(n, /participacao exclusiva|exclusiva para micro|destinad[ao] a microempresa|exclusividade.*me\b/);
     f.meEpp = f.meEppExclusivo || tem(n, /microempresa|empresa de pequeno porte|me\/epp|lei complementar[^.]{0,20}123|\blc 123\b/);
     var prazos = [], prazoVisto = {}, pm;
-    var rePrazo = /(\d{1,3})\s*(dias|dia|meses|mes|horas|hora)\b/g;
+    var rePrazo = /(\d{1,3})\s*(\([^)]{0,40}\)\s*)?(dias|dia|meses|mes|horas|hora)\b/g;
     while ((pm = rePrazo.exec(n)) && prazos.length < 8) {
       var janela = n.slice(Math.max(0, pm.index - 130), pm.index + 130);
       if (!/prazo|execu|entrega|vigencia|pagamento|assinatura|inicio|conclus|realiza|treinamento|vistoria/.test(janela)) continue;
       var trechoP = texto.slice(Math.max(0, pm.index - 110), pm.index + 150).replace(/\s+/g, ' ').trim();
-      var chaveP = pm[1] + pm[2] + trechoP.slice(0, 50);
+      var chaveP = pm[1] + pm[3] + trechoP.slice(0, 50);
       if (!prazoVisto[chaveP]) { prazoVisto[chaveP] = 1; prazos.push(trechoP); }
     }
     var garantiaPct = null;
     var gm = n.match(/garantia[^.]{0,140}?(\d{1,2}(?:[.,]\d+)?)\s*%/);
     if (gm) garantiaPct = gm[1];
     var valoresDocs = [];
-    var vm, reValor = /R\$\s*[\d.]+,\d{2}/g;
+    var vm, reValor = /R\$\s*\d{1,3}(?:\.\d{3})*,\d{2}/g;
     while ((vm = reValor.exec(texto)) && valoresDocs.length < 30) {
       if (valoresDocs.indexOf(vm[0]) < 0) valoresDocs.push(vm[0]);
     }
@@ -336,7 +336,7 @@
     }
     var topicos = [
       topico('CAT / acervo técnico', f.cat, /certidao de acervo|acervo tecnico|\bcat\b/), 
-      topico('Atestado / capacidade técnica', f.atestado, /atestado|capacidade tecnica|qualificacao tecnica/), 
+      topico('Atestado / capacidade técnica', f.atestado, /atestado de capacidade|atestados? (que|de) comprov|capacidade tecnica|qualificacao tecnica/), 
       topico('INMETRO / registro', f.inmetro, /inmetro|registro do objeto|organismo de inspecao|certificado de conformidade/), 
       topico('Teste hidrostático', f.hidro, /hidrostatic|ensaio de pressao|teste de pressao/), 
       { nome: 'Subcontratação', achou: f.subMencao, trechos: subTrechos, extra: f.subVedada ? 'VEDADA nos trechos lidos' : (f.subPermitida ? 'Admitida/permitida nos trechos lidos — conferir limite' : (f.subMencao ? 'Mencionada — conferir se é vedada ou admitida' : 'Não localizada nos documentos lidos')) },
