@@ -137,7 +137,7 @@ CIDADES_CLEAN = [remover_acentos(c) for c in CIDADES_ESCOPO]
 # ==============================================================================
 # 2. BLOQUEIOS E EXCEÇÕES CIRÚRGICAS
 # ==============================================================================
-# Bloqueio INCONDICIONAL: mesmo que tenha AVCB/CLCB/PCMSO no título, descarta na hora!
+# Bloqueio absoluto, com excecao estreita abaixo p/ extintor/recarga/hidrante/mangueira com AVCB/CLCB/brigada/PPCI/treinamento incendio: mesmo que tenha AVCB/CLCB/PCMSO no título, descarta na hora!
 BLOQUEIO_ABSOLUTO_INFRA_E_MATERIAL = [
     r"\bEXTINTOR", r"\bRECARGA\b", r"MANGUEIRA.*INCEND", r"\bHIDRANTE",
     r"DETECCAO.*ALARME", r"MONITORIZACAO.*ALARME", r"INSTALACAO.*ALARME",
@@ -151,11 +151,11 @@ BLOQUEIO_ABSOLUTO_INFRA_E_MATERIAL = [
     r"EXAME LABORATORIAL", r"CLINICA MEDICA", r"CONSULTA MEDICA", r"ATENDIMENTO MEDICO"
 ]
 
-TERMOS_PROIBIDOS_COMPRA = [
-    r"\bAQUISICAO\b", r"\bCOMPRA DE\b", r"\bCOMPRAS DE\b",
-    r"FORNECIMENTO DE PECAS", r"FORNECIMENTO DE INSUMO",
-    r"FORNECIMENTO DE PRODUTO", r"FORNECIMENTO DE MOBILIARIO",
-    r"FORNECIMENTO DE UNIFORME", r"FORNECIMENTO DE EPI",
+# Excecao estreita: extintor/recarga/hidrante/mangueira so descartam sem AVCB/CLCB/brigada/PPCI/treinamento de incendio; recarga pura continua fora; com contexto, REVISAR_TR.
+BLOQUEIO_CONDICIONAL_MATERIAL_INCENDIO = [r"\bEXTINTOR", r"\bRECARGA\b", r"MANGUEIRA.*INCEND", r"\bHIDRANTE"]
+PADROES_CONTEXTO_AVCB_BRIGADA = [r"\bAVCB\b", r"\bCLCB\b", r"\bPPCI\b", r"\bBRIGADA\b", r"AUTO DE VISTORIA DO CORPO DE BOMBEIROS", r"CERTIFICADO DE LICENCA DO CORPO DE BOMBEIROS", r"(TREINAMENTO|CAPACITACAO|CURSO|FORMACAO).{0,40}(BRIGADA|COMBATE A INCENDIO|INCENDIO)"]
+_tem_contexto_avcb_brigada = lambda obj: any(re.search(p, obj) for p in PADROES_CONTEXTO_AVCB_BRIGADA); _tem_material_incendio = lambda obj: any(re.search(p, obj) for p in BLOQUEIO_CONDICIONAL_MATERIAL_INCENDIO)
+TERMOS_PROIBIDOS_COMPRA = [r"\bAQUISICAO\b", r"\bCOMPRA DE\b", r"\bCOMPRAS DE\b", r"FORNECIMENTO DE PECAS", r"FORNECIMENTO DE INSUMO", r"FORNECIMENTO DE PRODUTO", r"FORNECIMENTO DE MOBILIARIO", r"FORNECIMENTO DE UNIFORME", r"FORNECIMENTO DE EPI",
     r"REGISTRO DE PRECOS PARA FUTURA AQUISICAO", r"REGISTRO DE PRECOS PARA AQUISICAO",
     r"EQUIPAMENTO[S]? DE LABORATORIO", r"REDE SEM FIO", r"\bWI[- ]?FI\b",
     r"\bROTEADOR", r"\bSWITCH\b", r"\bTECIDO[S]?\b", r"\bLONA[S]?\b",
@@ -215,7 +215,7 @@ TERMOS_PROIBIDOS_OBRA_E_BRACAL = [
 
 EXCECOES_OBRA_SEGURANCA = [
     r"\bNR[- ]?10\b", r"\bNR[- ]?12\b", r"\bNR[- ]?35\b", r"\bNR[- ]?18\b", r"\bPCMAT\b",
-    r"\bAVCB\b", r"\bCLCB\b", r"CORPO DE BOMBEIROS", r"PREVENCAO.*INCENDIO",
+    r"\bAVCB\b", r"\bCLCB\b", r"CORPO DE BOMBEIROS", r"PREVENCAO.*INCENDIO", r"\bPPCI\b", r"BRIGADA DE INCENDIO",
     r"\bLTCAT\b", r"\bPGR\b", r"\bPCMSO\b", r"INSALUBRIDADE", r"PERICULOSIDADE",
     r"PLATAFORMA[S]? ELEVATORIA[S]?", r"\bPEMT\b",
     r"LINHA DE VIDA", r"PONTO[S]? DE ANCORAGEM", r"TESTE DE ARRANCAMENTO",
@@ -334,9 +334,9 @@ def classificar_objeto(objeto_texto: str) -> tuple[bool, str]:
     if not obj_clean:
         return False, ""
 
-    # 1. Bloqueio incondicional (barra venda de extintor/equipamento de incêndio e clínica própria)
+    # 1. Bloqueio absoluto, com excecao estreita abaixo p/ extintor/recarga/hidrante/mangueira com AVCB/CLCB/brigada/PPCI/treinamento incendio (barra venda de extintor/equipamento de incêndio e clínica própria)
     for bloqueio in BLOQUEIO_ABSOLUTO_INFRA_E_MATERIAL:
-        if re.search(bloqueio, obj_clean, re.IGNORECASE):
+        if re.search(bloqueio, obj_clean, re.IGNORECASE) and not (bloqueio in BLOQUEIO_CONDICIONAL_MATERIAL_INCENDIO and _tem_contexto_avcb_brigada(obj_clean)):
             return False, ""
 
     tem_excecao_seguranca = any(
@@ -585,9 +585,9 @@ def detectar_risco_tr(objeto_texto: str) -> list:
     """v8: devolve a lista de riscos de TR encontrados no objeto (vazia = sem sinal)."""
     obj_clean = remover_acentos(objeto_texto or "")
     riscos = []
-    for padrao, rotulo in PADROES_REVISAR_TR:
-        if re.search(padrao, obj_clean, re.IGNORECASE) and rotulo not in riscos:
-            riscos.append(rotulo)
+    riscos = (["Extintor/recarga/hidrante/mangueira junto a AVCB/CLCB/brigada/PPCI - revisar TR"] if _tem_material_incendio(obj_clean) and _tem_contexto_avcb_brigada(obj_clean) else []) + [rotulo for padrao, rotulo in PADROES_REVISAR_TR
+        if re.search(padrao, obj_clean, re.IGNORECASE)]
+            # rotulos PADROES_REVISAR_TR acima; material + AVCB/CLCB/brigada/PPCI marca REVISAR_TR
     return riscos
 
 
