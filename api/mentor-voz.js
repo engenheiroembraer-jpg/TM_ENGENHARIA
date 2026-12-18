@@ -10,8 +10,8 @@ function escXml(s) {
     .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
 function secMsGec(token) {
-  let ticks = Math.floor((Date.now() / 1000 + 11644473600) * 10000000);
-  ticks -= ticks % 3000000000;
+  let ticks = BigInt(Math.floor(Date.now() / 1000) + 11644473600) * 10000000n;
+  ticks -= ticks % 3000000000n;
   return crypto.createHash('sha256').update(String(ticks) + token).digest('hex').toUpperCase();
 }
 function edgeTts(texto) {
