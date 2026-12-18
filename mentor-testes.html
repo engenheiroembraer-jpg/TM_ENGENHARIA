@@ -23,9 +23,9 @@
   da voz neural. <strong>Não há roteiro fixo nem caso pré-gravado:</strong> o SAESA abaixo é só uma
   fixture de teste com dados reais do card; no Cockpit ele é analisado pela mesma regra dos demais.</p>
   <p id="resumo">Executando…</p>
-  <div id="casos"></div>
+  <section class="caso mv-panel" id="teste-audio-saesa"><h2>🎙️ Teste de áudio final SAESA — voz Antonio única</h2><p>Voz travada: <code>pt-BR-AntonioNeural</code>, rate -8%, pitch -2Hz, cache <code>tm-mentor-voz-antonio-v3-20261218</code>. Sem Piper, sem speechSynthesis: se falhar, mostra erro e não troca de voz.</p><div class="mv-acoes"><button type="button" data-mv="ouvir">🔊 Ouvir SAESA (Antonio)</button><button type="button" data-mv="parar">⏹ Parar</button></div><details open><summary>Transcrição gerada deste edital</summary><p class="mv-transcricao" id="transcricao-saesa">Gerando a partir do caso SAESA…</p></details><p><a href="audio/mentor-saesa.mp3?v=antonio-v3-20261218">Áudio pré-gerado Antonio do SAESA (MP3)</a></p></section><div id="casos"></div>
 </main>
-<script src="mentor-varredura.js?v=20261218-9"></script>
+<script src="mentor-voz.js?v=20261218-9-antonio-v3"></script><script src="mentor-varredura.js?v=20261218-9-antonio-v3"></script>
 <script>
 (function () {
   'use strict';
@@ -145,7 +145,7 @@
     erros: distintas === 10 ? [] : ['esperadas 10 transcrições distintas, obtidas ' + distintas] });
 
   var aprovados = casos.filter(function(c){return !c.erros.length;}).length;
-  document.getElementById('resumo').innerHTML =
+  var painelSaesa=document.getElementById('teste-audio-saesa'); if(painelSaesa&&casos[0]){painelSaesa._tmAnalise=casos[0].analise; painelSaesa._mvAudio=casos[0].analise.transcricaoVoz; document.getElementById('transcricao-saesa').textContent=casos[0].analise.transcricaoVoz;} document.getElementById('resumo').innerHTML =
     '<strong class="' + (aprovados === casos.length ? 'pass' : 'fail') + '">' + aprovados + '/' + casos.length + ' testes aprovados</strong>';
   document.getElementById('casos').innerHTML = casos.map(function (c) {
     var a = c.analise;
