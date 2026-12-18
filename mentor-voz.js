@@ -143,51 +143,7 @@
 
   /* ---------- roteiro do mentor, perfil TM ---------- */
   function pegar(texto, re) { var m = texto.match(re); return m ? m[1].trim() : ''; }
-  function roteiroTM(panel) {
-    if (!panel) return '';
-    var t = panel.textContent.replace(/\s+/g, ' ');
-    var titulo = ((panel.querySelector('.mv-head b') || {}).textContent || 'este edital').replace(/^🧭\s*/, '').trim();
-    var nome = /SAESA/i.test(t) ? 'SAESA' : (titulo.split(/[—–-]/)[0].trim() || 'este edital');
-    var veredito = pegar(t, /(PODE ENTRAR COM CONDIÇÕES|PODE ENTRAR|DISPUTAR SÓ ACIMA DO PISO|NÃO ENTRAR|SAIR DO EDITAL|ENTRAR COM CAUTELA)/i);
-    var encaixe = pegar(t, /encaixe\s*(\d+)\s*\/\s*100/i) || pegar(t, /Encaixe[^0-9]*(\d+)\s*%/i);
-    var risco = pegar(t, /Risco\s*(ALTO|MÉDIO|MEDIO|BAIXO)/i);
-    var confianca = pegar(t, /Confiança[^0-9]*(\d+)\s*%/i);
-    var valor = pegar(t, /Valor estimado:?\s*(R\$ ?[\d.,]+)/i);
-    var encerramento = pegar(t, /Encerramento:?\s*(\d{2}\/\d{2}\/\d{4})/i);
-    var piso = pegar(t, /Piso sem lucro[^R]*(R\$ ?[\d.,]+)/i) || pegar(t, /Piso de lance:?\s*(R\$ ?[\d.,]+)/i);
-    var alvo = pegar(t, /Preço alvo com margem:?\s*(R\$ ?[\d.,]+)/i) || pegar(t, /Preço-alvo:?\s*(R\$ ?[\d.,]+)/i);
-    var lucroTxt = ((panel.querySelector('[data-mv-out="lucro"]') || {}).textContent || '').trim() || pegar(t, /Lucro se fechar[^R]*(R\$ ?[\d.,]+)/i);
-    var lucro = parseBRL(lucroTxt), minimo = lucroMinimo();
-    var docs = pegar(t, /DOCUMENTOS DO PNCP LIDOS \((\d+\/\d+)\)/i) || pegar(t, /Documentos lidos:?\s*(\d+\/\d+)/i);
-    var p = [];
-    p.push('Tales, veredito de ' + nome + ': ' + (veredito ? veredito.toLowerCase() : 'analisar com cautela') + '.' +
-      (encaixe ? ' Encaixe de ' + encaixe + ' por cento.' : '') +
-      (risco ? ' Risco ' + risco.toLowerCase() + '.' : '') +
-      (confianca ? ' Confiança da leitura, ' + confianca + ' por cento.' : ''));
-    var dinheiro = 'Dinheiro primeiro.';
-    if (valor) dinheiro += ' Valor estimado, ' + valor + '.';
-    if (piso) dinheiro += ' Piso de lance, ' + piso + '.';
-    if (alvo) dinheiro += ' Preço-alvo, ' + alvo + '.';
-    if (lucroTxt) dinheiro += ' Lucro estimado, ' + lucroTxt + '.';
-    if (isFinite(lucro) && lucro < minimo) {
-      dinheiro += ' Abaixo do seu lucro mínimo de ' + brl(minimo) + '. Neste preço, não fecha. Só dispute subindo o lance ou reduzindo custo, até passar do piso de lucro.';
-    } else if (isFinite(lucro)) {
-      dinheiro += ' Acima do seu lucro mínimo de ' + brl(minimo) + '. O preço fecha, se o escopo estiver sob controle.';
-    }
-    p.push(dinheiro);
-    p.push('O que está a favor da TM: documentos de abertura, ok. Engenharia e CREA, ok. Junta Comercial, ok. SICAF, ok. A base documental da empresa não é o problema.');
-    p.push('Agora, o tendão de Aquiles. A TM não tem atestado de capacidade técnica. Se o edital exigir esse atestado, é ponto de inabilitação. Confira essa exigência antes de gastar tempo com a proposta.');
-    p.push('Certificação especial: faltante. Se ela for exigida e não houver prazo real para obter, não entre. Se houver prazo e custo baixo, trate como condição de entrada, não como detalhe.');
-    p.push('Brigada de incêndio: a TM não tem centro de treinamento próprio. O treinamento precisa ser in loco, no cliente. Se o edital exigir centro próprio, é impedimento. Se aceitar no local do cliente, isso entra no preço como custo e logística.');
-    p.push('Teste hidrostático: a TM não é credenciada. Se esse item estiver no escopo, não assuma como serviço próprio.');
-    p.push('Subcontratação: sua intenção é executar o contrato total, sem subcontratar, sempre que possível. Avalie a exceção com frieza. Subcontratar só o item sem credenciamento pode salvar o contrato, mas apenas se o edital permitir, com margem e responsabilidade claras. Se não permitir, ou se a margem cair abaixo do mínimo, saia.');
-    var fecho = 'Decisão prática.';
-    if (docs) fecho += ' Documentos lidos: ' + docs.replace('/', ' de ') + '.';
-    if (encerramento) fecho += ' Encerramento em ' + encerramento + '.';
-    fecho += ' Antes de lançar, confirme quatro pontos: atestado de capacidade técnica, certificação especial, brigada in loco no cliente e teste hidrostático. Depois, refaça o preço acima do piso de lucro. Sem essas respostas, a recomendação é não entrar.';
-    p.push(fecho);
-    return p.join('\n\n');
-  }
+  function roteiroTM(panel) {     /* Sem roteiro fixo e sem caso pré-gravado: a fala é a transcrição gerada        pela varredura a partir dos documentos DESTE card (veredito, evidência,        pode/não pode/condições, checklist, distância e piso de lucro). Vale        para qualquer card, sejam 7, 10 ou mais oportunidades. */     if (!panel) return '';     if (panel._tmAnalise && panel._tmAnalise.transcricaoVoz) return panel._tmAnalise.transcricaoVoz;     if (panel._mvResultado && panel._mvResultado.transcricaoVoz) return panel._mvResultado.transcricaoVoz;     var transcricao = panel.querySelector('.mv-transcricao');     if (transcricao && transcricao.textContent.trim()) return transcricao.textContent.trim();     if (panel._mvAudio) return panel._mvAudio;     return 'Tales, a varredura deste edital ainda não terminou. Aguarde a leitura dos documentos deste card e toque em Ouvir Mentor de novo.';   }
   function aplicarRoteiro(panel) {
     var det = panel.querySelector('details');
     var btn = botaoOuvir(panel);
@@ -305,9 +261,8 @@
       var b = botaoOuvir(panel); if (b) b.textContent = '▶ Ouvir mentor';
       if (aoFim) { try { aoFim(); } catch (e) {} }
     }
-    if (panel && /SAESA/i.test(panel.textContent)) { statusVoz(panel, '🔊 Voz neural humanizada pré-gerada do mentor (Antonio, pt-BR). Transcrição abaixo.'); if (btn) btn.textContent = '🔊 Ouvindo…'; fetch('/audio/mentor-saesa.mp3?v=20261218-7').then(function (r) { if (!r.ok) throw new Error('sem_audio_pregerado'); return r.blob(); }).then(function (blob) { return tocarBlob(blob); }).then(function () { statusVoz(panel, '🔊 Voz neural humanizada pré-gerada do mentor (Antonio, pt-BR), em cache. Transcrição acima.'); fim(); }).catch(function () { statusVoz(panel, 'Áudio pré-gerado indisponível agora. Não vou usar voz do Google nem speechSynthesis. Leia a transcrição abaixo.'); fim(); }); return; } var blocos = blocosDeFala(texto);
-    var i = 0;
-    function proximoBloco() {
+   
+    var blocos = frasesCurtas(texto); var i = 0; function proximoBloco() {
       if (pararFlag || i >= blocos.length) {
         if (!pararFlag) statusVoz(panel, '🔊 Voz neural pt-BR do mentor, gerada no aparelho e guardada em cache. Transcrição acima.');
         return fim();
@@ -447,3 +402,4 @@
     });
   }, true);
 })();
+    
