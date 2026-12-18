@@ -3,7 +3,7 @@
    gerada no servidor e guardada em cache pelo cliente, por texto/edital.
    Se houver OPENAI_API_KEY/ELEVENLABS_API_KEY, pode usar esse provedor.
    Nunca usa a voz do Google. */
-const crypto = require('crypto');
+import crypto from 'node:crypto';
 
 function escXml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -65,7 +65,7 @@ function edgeTts(texto) {
   });
 }
 
-module.exports = async (req, res) => {
+export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -98,4 +98,4 @@ module.exports = async (req, res) => {
     return res.status(502).json({ erro: 'tts_erro', detalhe: String(e && e.message || e) });
   }
 };
-module.exports.config = { maxDuration: 60 };
+export const config = { maxDuration: 60 };
