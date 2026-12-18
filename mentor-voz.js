@@ -318,7 +318,7 @@
   window.addEventListener('click', function (e) {
     var btn = e.target && e.target.closest ? e.target.closest('button') : null;
     if (!btn) return;
-    if (btn.matches('[data-mv="ouvir"], [data-mv="refazer"]')) { desbloquearAudio(); return; }
+    if (btn.matches('[data-mv="refazer"]')) { desbloquearAudio(); return; } if (btn.matches('[data-mv="ouvir"]')) { desbloquearAudio(); e.preventDefault(); e.stopPropagation(); var painel = btn.closest('.mv-panel'); var det = painel ? painel.querySelector('details') : null; var texto = det ? det.textContent.replace(/^[^A-Za-zÀ-ÿ]*/, '').replace(/Transcrição do áudio\s*/i, '') : ''; if (det) det.open = true; if (texto.trim()) falarHumanizado(texto, painel); else statusVoz(painel, 'Transcrição ainda não pronta. Aguarde a varredura terminar.'); return; }
     var ehMentor = btn.matches('[data-acao="mentor"], .btn-mentor') || (/mentor/i.test(btn.textContent) && !btn.closest('.mv-panel'));
     if (!ehMentor) return;
     desbloquearAudio();
