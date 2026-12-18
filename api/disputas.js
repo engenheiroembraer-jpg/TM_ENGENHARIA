@@ -1,6 +1,6 @@
 import { get, put } from "@vercel/blob";
 
-const ARQUIVO = "disputas.json";
+const ARQUIVO = "disputas.json"; const ARQUIVO_CANCELADOS = "cancelados.json"; function idsCancelados(dados) { return [...new Set(((dados && dados.excluidos) || []).map((x) => String((x && x.id) || "")).filter(Boolean))]; } async function salvarCancelados(dados) { const ids = idsCancelados(dados); const conteudo = JSON.stringify({ ids, atualizadoEm: new Date().toISOString() }, null, 2); await put(ARQUIVO_CANCELADOS, conteudo, { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "application/json", cacheControlMaxAge: 0 }); const token = process.env.GITHUB_TOKEN || process.env.TM_GITHUB_TOKEN; if (!token) return; try { const url = "https://api.github.com/repos/engenheiroembraer-jpg/TM_ENGENHARIA/contents/cancelados.json"; const cab = { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" }; const atual = await fetch(url, { headers: cab }); let sha; let existentes = []; if (atual.ok) { const info = await atual.json(); sha = info.sha; try { existentes = JSON.parse(Buffer.from(info.content || "", "base64").toString("utf8")).ids || []; } catch (e) {} } const todos = [...new Set([...existentes.map(String), ...ids])]; await fetch(url, { method: "PUT", headers: cab, body: JSON.stringify({ message: "Atualiza cancelados.json pelo Cockpit TM", content: Buffer.from(JSON.stringify({ ids: todos }, null, 2)).toString("base64"), sha }) }); } catch (e) { console.error("cancelados github", e); } }
 
 function texto(v, max = 2000) {
   return String(v ?? "").slice(0, max);
@@ -98,7 +98,7 @@ async function salvarEstado(estado) {
     contentType: "application/json",
     cacheControlMaxAge: 0,
   });
-  return limpo;
+  await salvarCancelados(limpo); return limpo;
 }
 
 function pinConfere(recebido, esperado) {
@@ -132,7 +132,7 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === "GET") {
-      if (!ehFamilia && !ehMatriz && !ehMentor) {
+      if (req.query && req.query.cancelados) { const estadoCancelados = await lerEstado(); return res.status(200).json({ ok: true, ids: idsCancelados(estadoCancelados) }); }       if (!ehFamilia && !ehMatriz && !ehMentor) {
         return res.status(401).json({ ok: false, erro: "PIN incorreto." });
       }
       const audioId = texto(req.query?.audio, 120);
