@@ -148,7 +148,7 @@
     var det = panel.querySelector('details');
     var btn = botaoOuvir(panel);
     if (!det || !btn) return;
-    if (/^Tales, veredito/.test(det.textContent.replace(/^[^A-Za-zÀ-ÿ]*/, '').replace(/Transcrição[^A-Z]*/i, '').trim())) return;
+    if (/^Tales, (veredito|analisei)/.test(det.textContent.replace(/^[^A-Za-zÀ-ÿ]*/, '').replace(/Transcrição[^A-Z]*/i, '').trim())) return;
     var roteiro = roteiroTM(panel);
     if (!roteiro) return;
     var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
@@ -262,7 +262,7 @@
       if (aoFim) { try { aoFim(); } catch (e) {} }
     }
    
-    var blocos = frasesCurtas(texto); var i = 0; function proximoBloco() {
+    var blocos = blocosDeFala(texto); var i = 0; function proximoBloco() {
       if (pararFlag || i >= blocos.length) {
         if (!pararFlag) statusVoz(panel, '🔊 Voz neural pt-BR do mentor, gerada no aparelho e guardada em cache. Transcrição acima.');
         return fim();
