@@ -165,11 +165,20 @@
       return cache.put(chaveCache(texto), new Response(blob, { headers: { 'Content-Type': 'audio/mpeg', 'X-TM-Voz': VOZ } }));
     }).catch(function () {});
   }
-  function gerarBlocoAntonio(texto, tentativa) {
+  function escXml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');} function timestampEdge(){var d=new Date(),dias=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],meses=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],p=function(n){return String(n).padStart(2,'0');};return dias[d.getUTCDay()]+' '+meses[d.getUTCMonth()]+' '+p(d.getUTCDate())+' '+d.getUTCFullYear()+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes())+':'+p(d.getUTCSeconds())+' GMT+0000 (Coordinated Universal Time)';} function secMsGecBrowser(){var ticks=BigInt(Math.floor(Date.now()/1000)+11644473600)*10000000n;ticks-=ticks%3000000000n;return crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(ticks)+'6A5AA1D4EAFF4E9FB37E23D68491D6F4')).then(function(buf){return Array.prototype.map.call(new Uint8Array(buf),function(b){return b.toString(16).padStart(2,'0');}).join('').toUpperCase();});} function gerarViaEdgeBrowser(texto){return secMsGecBrowser().then(function(gec){return new Promise(function(resolve,reject){var connId=crypto.randomUUID().replace(/-/g,'');var url='wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4&Sec-MS-GEC='+gec+'&Sec-MS-GEC-Version=1-143.0.3650.75&ConnectionId='+connId;var ws=new WebSocket(url);ws.binaryType='arraybuffer';var partes=[],pronto=false;var timer=setTimeout(function(){try{ws.close();}catch(e){}reject(new Error('timeout Edge Antonio no navegador'));},20000);ws.onopen=function(){ws.send('X-Timestamp:'+timestampEdge()+'
+Content-Type:application/json; charset=utf-8
+Path:speech.config
+
+'+JSON.stringify({context:{synthesis:{audio:{metadataoptions:{sentenceBoundaryEnabled:'false',wordBoundaryEnabled:'true'},outputFormat:'audio-24khz-48kbitrate-mono-mp3'}}}}));var ssml="<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='pt-BR'><voice name='"+VOZ+"'><prosody pitch='"+PITCH+"' rate='"+RATE+"' volume='+0%'>"+escXml(texto)+'</prosody></voice></speak>';ws.send('X-RequestId:'+connId+'
+Content-Type:application/ssml+xml
+X-Timestamp:'+timestampEdge()+'Z
+Path:ssml
+
+'+ssml);};ws.onmessage=function(ev){if(typeof ev.data==='string'){if(ev.data.indexOf('Path:turn.end')>=0){pronto=true;clearTimeout(timer);try{ws.close();}catch(e){}var blob=new Blob(partes,{type:'audio/mpeg'});if(blob.size>1000)resolve(blob);else reject(new Error('áudio Antonio vazio no navegador'));}}else{var buffer=new Uint8Array(ev.data);var tamanho=(buffer[0]<<8)|buffer[1];var cabecalho=new TextDecoder().decode(buffer.slice(2,2+tamanho));if(/Path:\s*audio/i.test(cabecalho))partes.push(buffer.slice(2+tamanho));}};ws.onerror=function(){clearTimeout(timer);reject(new Error('Edge Antonio recusou no navegador'));};ws.onclose=function(){if(!pronto&&partes.length){var blob=new Blob(partes,{type:'audio/mpeg'});if(blob.size>1000){clearTimeout(timer);resolve(blob);}}};});});} function gerarBlocoAntonio(texto, tentativa) {
     tentativa = tentativa || 1;
     return buscarCache(texto).then(function (emCache) {
       if (emCache && emCache.size > 1000) return emCache;
-      return fetch('/api/mentor-voz?v=' + encodeURIComponent(VERSAO_CACHE), {
+      return gerarViaEdgeBrowser(texto).catch(function () { return fetch('/api/mentor-voz?v=' + encodeURIComponent(VERSAO_CACHE), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ texto: texto, voz: VOZ, rate: RATE, pitch: PITCH })
@@ -179,7 +188,7 @@
         if (!r.ok) throw new Error('HTTP ' + r.status + ' ao gerar voz Antonio');
         return r.blob();
       }).then(function (blob) {
-        if (!blob || blob.size <= 1000) throw new Error('áudio Antonio vazio');
+        if (!blob || blob.size <= 1000) throw new Error('áudio Antonio vazio'); return blob; }).then(function (blob) {
         return guardarCache(texto, blob).then(function () { return blob; });
       });
     }).catch(function (erro) {
