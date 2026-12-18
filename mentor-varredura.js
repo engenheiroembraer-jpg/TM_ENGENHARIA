@@ -126,13 +126,13 @@
   }
 
   var RE = {
-    atestado: /(atestado(s)? de capacidade tecnica|atestado(s)? tecnico(s)?|comprovacao de aptidao|acervo tecnico|certidao de acervo|\bcat\b[^.]{0,60}(crea|capacidade|acervo)|experiencia (anterior|comprovada|minima)|quantitativo minimo[^.]{0,80}atestado)/,
+    atestado: /(atestado(s)? de capacidade tecnica|atestado(s)? tecnico(s)?|comprovacao de aptidao|acervo tecnico|certidao de acervo|\bcat\b[^.]{0,60}(crea|capacidade|acervo)|quantitativo minimo[^.]{0,80}atestado)/,
     hidrostatico: /(teste hidrostatico|ensaio hidrostatico|reteste hidrostatico|prova hidrostatica)/,
     inmetroCredenciado: /(inmetro[^.]{0,120}(credenci|registro|certific|conformidade|oficina|extintor|manutencao|recarga)|(credenci|registro|certific)[^.]{0,120}inmetro|oficina credenciada|empresa credenciada|certificado de conformidade|selo (do )?inmetro)/,
     recargaExtintor: /((recarga|manutencao|recondicionamento)[^.]{0,60}extintor|extintor[^.]{0,60}(recarga|manutencao|recondicionamento))/,
     certificadoEspecial: /(certificado especial|credenciamento (junto|no|perante)|empresa credenciada|oficina credenciada|registro (no|junto ao) (inmetro|corpo de bombeiros))/,
     subProibida: /(subcontratacao[^.]{0,60}(proibida|vedada|nao permitida|nao autorizada|nao sera admitida)|(proibida|vedada)[^.]{0,60}subcontratacao|nao (sera|e) permitida a subcontratacao)/,
-    subPermitida: /(subcontratacao[^.]{0,60}(permitida|admitida|autorizada)|(permitida|admitida|autorizada)[^.]{0,60}subcontratacao|podera subcontratar|subcontratacao parcial)/,
+    subPermitida: /(subcontratacao[^.]{0,60}(permitida|admitida|autorizada)|(permitida|admitida|autorizada)[^.]{0,60}subcontratacao)/,
     brigada: /(treinamento[^.]{0,60}brigada|brigada[^.]{0,60}treinamento|formacao de brigada|capacitacao[^.]{0,60}brigada|curso de brigada)/,
     campoTreinamento: /(campo de treinamento|centro de treinamento da contratada|pista de treinamento|instalacoes da contratada[^.]{0,80}treinamento|treinamento[^.]{0,80}(instalacoes|dependencias|local) da contratada|estrutura propria[^.]{0,60}treinamento)/,
     inLoco: /(in loco|nas dependencias da contratante|nas instalacoes da contratante|no local da contratante|dependencias do orgao|instalacoes do orgao)/,
@@ -475,17 +475,7 @@
     var m = link ? String(link.href).match(/editais\/(\d+)\/(\d{4})\/(\d+)/) : null;
     return m ? { cnpj: m[1], ano: m[2], seq: m[3], chave: m[1] + '_' + m[2] + '_' + m[3] } : null;
   }
-  function localDoCard(ids) {
-    var listaLocal = window.licitacoesData || [];
-    for (var i = 0; i < listaLocal.length; i++) {
-      var item = listaLocal[i];
-      if (String(item.id || '') === ids.chave) return item;
-      var link = String(item.link_pncp || item.link_edital || '');
-      if (link.indexOf('/' + ids.cnpj + '/' + ids.ano + '/' + ids.seq) >= 0) return item;
-    }
-    return {};
-  }
-  function mesclarCard(local, compra) {
+  var licitacoesPromise = null; function localDoCard(ids) { if (!licitacoesPromise) licitacoesPromise = fetch('licitacoes.json?v=' + Date.now()).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }); return licitacoesPromise.then(function (listaLocal) { listaLocal = Array.isArray(listaLocal) ? listaLocal : (listaLocal.licitacoes || []); for (var i = 0; i < listaLocal.length; i++) { var item = listaLocal[i]; if (String(item.id || '') === ids.chave) return item; var link = String(item.link_pncp || item.link_edital || ''); if (link.indexOf('/' + ids.cnpj + '/' + ids.ano + '/' + ids.seq) >= 0) return item; } return {}; }); } function mesclarCard(local, compra) {
     compra = compra || {};
     var unidade = compra.unidadeOrgao || {};
     var orgao = compra.orgaoEntidade || {};
@@ -586,29 +576,14 @@
   function statusPanel(panel, msg) {
     panel.innerHTML = '<div class="mv-head"><h3>🧭 Mentor TM — varredura deste edital</h3></div><p class="mv-status">' + esc(msg) + '</p>';
   }
-  function buscarBase(base) {
-    function json(sufixo) {
-      return fetchTimeout(base + sufixo, 30000).then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      });
-    }
-    return Promise.all([
-      json('').catch(function () { return {}; }),
-      json('/itens?pagina=1&tamanhoPagina=100').catch(function () { return []; }),
-      json('/arquivos')
-    ]).then(function (res) {
-      return { compra: res[0], itens: Array.isArray(res[1]) ? res[1] : [], arquivos: Array.isArray(res[2]) ? res[2] : [] };
-    });
-  }
-  function executar(panel, ids, forcar) {
+  function buscarBase(bases) { function tentar(sufixo, indice) { if (indice >= bases.length) return Promise.reject(new Error('PNCP indisponível')); return fetchTimeout(bases[indice] + sufixo, 30000).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch(function () { return tentar(sufixo, indice + 1); }); } return Promise.all([tentar('', 0).catch(function () { return {}; }), tentar('/itens?pagina=1&tamanhoPagina=100', 0).catch(function () { return []; }), tentar('/arquivos', 0)]).then(function (res) { return { compra: res[0], itens: Array.isArray(res[1]) ? res[1] : [], arquivos: Array.isArray(res[2]) ? res[2] : [] }; }); } function executar(panel, ids, forcar) {
     panel._mvIds = ids;
     statusPanel(panel, '🔎 Mentor varrendo os documentos deste edital no PNCP…');
     var bases = [
       'https://pncp.gov.br/api/consulta/v1/orgaos/' + ids.cnpj + '/compras/' + ids.ano + '/' + ids.seq,
       'https://pncp.gov.br/pncp-api/v1/orgaos/' + ids.cnpj + '/compras/' + ids.ano + '/' + ids.seq
     ];
-    return buscarBase(bases[0]).catch(function () { return buscarBase(bases[1]); }).then(function (res) {
+    return buscarBase(bases).then(function (res) {
       var documentos = res.arquivos.map(function (arq, i) {
         return {
           seq: arq.sequencialDocumento || arq.sequencial || (i + 1),
@@ -630,20 +605,18 @@
         });
       });
       return fila.then(function () {
-        var card = mesclarCard(localDoCard(ids), res.compra);
+        return localDoCard(ids).then(function (local) { var card = mesclarCard(local, res.compra);
         var dados = { compra: res.compra, itens: res.itens, documentos: documentos, textos: textos };
         var analise = analisarEdital(card, textos);
         render(panel, card, dados, analise);
-        falar(analise.transcricaoVoz);
-        return analise;
+        falar(analise.transcricaoVoz); return analise; });
       });
     }).catch(function (erro) {
       console.warn('[Mentor] varredura falhou', erro);
-      var card = mesclarCard(localDoCard(ids), {});
+      return localDoCard(ids).then(function (local) { var card = mesclarCard(local, {});
       var dados = { compra: {}, itens: [], documentos: [], textos: [] };
       var provisorio = analisarEdital(card, []);
-      render(panel, card, dados, provisorio);
-      return provisorio;
+      render(panel, card, dados, provisorio); return provisorio; });
     });
   }
   function aoClicarMentor(botao) {
