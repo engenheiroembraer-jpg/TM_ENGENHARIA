@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mentor TM — testes dinâmicos por card</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1220;color:#e2e8f0;margin:0;padding:20px;line-height:1.5}
+  main{max-width:920px;margin:0 auto}
+  .caso{border:1px solid #1e3a5f;border-radius:14px;padding:16px;margin:14px 0;background:#0f172a}
+  .pass{color:#4ade80;font-weight:800}.fail{color:#f87171;font-weight:800}
+  .veredito{font-size:19px;font-weight:800} details{margin-top:10px} li{margin:4px 0}
+  code{background:#1e293b;padding:1px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<main>
+  <h1>🧭 Mentor TM — testes dinâmicos por card</h1>
+  <p>Estes testes exercitam a mesma função usada no Cockpit (<code>TM_MENTOR.analisarEdital</code>).
+  Em produção, cada card — sejam 7, 10 ou mais oportunidades — busca e lê os documentos
+  <strong>daquele</strong> edital no PNCP e gera veredito, pode/não pode/condições, evidência em trecho,
+  checklist do Tales, distância de São José dos Campos, piso de lucro de R$ 2.500 e a transcrição
+  da voz neural. <strong>Não há roteiro fixo nem caso pré-gravado:</strong> o SAESA abaixo é só uma
+  fixture de teste com dados reais do card; no Cockpit ele é analisado pela mesma regra dos demais.</p>
+  <p id="resumo">Executando…</p>
+  <div id="casos"></div>
+</main>
+<script src="mentor-varredura.js?v=20261218-9"></script>
+<script>
+(function () {
+  'use strict';
+  var M = window.TM_MENTOR;
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function contem(lista, trecho){return lista.join(' ').toLowerCase().indexOf(trecho.toLowerCase())>=0;}
+
+  var casos = [];
+  function caso(nome, card, textos, esperado, conferir) {
+    var a = M.analisarEdital(card, textos);
+    var erros = [];
+    if (a.veredito !== esperado) erros.push('veredito esperado "' + esperado + '", obtido "' + a.veredito + '"');
+    (conferir || []).forEach(function (fn) { var e = fn(a); if (e) erros.push(e); });
+    casos.push({ nome: nome, analise: a, erros: erros });
+    return a;
+  }
+
+  /* 1) SAESA real (fixture): recarga de extintores + INMETRO, sem subcontratação localizada */
+  caso('SAESA — São Caetano do Sul (card real, fixture de teste)',
+    { id:'59330936000123_2026_36', categoria:'AVCB / Brigada / Extintores',
+      orgao_nome:'SAESA - Sistema de Água, Esgoto e Saneamento Ambiental de São Caetano do Sul',
+      cidade:'São Caetano do Sul', valor:8883.33, modalidade_id:8, modalidade_nome:'Dispensa',
+      objeto:'Vistoria, treinamento de brigada de incêndio, manutenção e recarga de extintores e AVCB do Centro de Triagem da SAESA/SCS',
+      data_fim:'2026-12-23T23:59:59' },
+    [{ titulo:'Termo de Referência (trecho capturado na varredura real)',
+       texto:'Os serviços deverão atender à regulamentação vigente do Inmetro e às normas técnicas aplicáveis à manutenção e recarga de extintores de incêndio. ' +
+             'Para habilitação, apresentar contrato social registrado na Junta Comercial, cartão CNPJ, SICAF, certidões de regularidade fiscal e FGTS, ' +
+             'registro do responsável técnico no CREA e declaração acompanhada da proposta comercial. ' +
+             'O treinamento de brigada de incêndio integra o objeto, sem definição do local de realização neste trecho. ' +
+             'Texto complementar do termo de referência para fins de leitura integral do documento pela varredura do Mentor TM.' }],
+    'NÃO ENTRAR',
+    [function(a){return contem(a.bloqueios,'INMETRO')?null:'bloqueio deveria citar INMETRO/recarga';},
+     function(a){return a.subcontratacao==='nao_localizada'?null:'subcontratação deveria constar não localizada';},
+     function(a){return a.checklist.some(function(i){return i.status==='nao_tem'&&/INMETRO/.test(i.item);})?null:'checklist deveria marcar INMETRO como NÃO TEM';},
+     function(a){return a.checklist.some(function(i){return i.status==='ok'&&/SICAF|Junta/.test(i.item);})?null:'checklist deveria marcar Junta/SICAF como JÁ OK';},
+     function(a){return a.distanciaKm>70&&a.distanciaKm<140?null:'distância SJC→São Caetano deveria ser estimada (~100 km), obtida '+a.distanciaKm;},
+     function(a){return /São Caetano do Sul/.test(a.transcricaoVoz)&&/NÃO ENTRAR/.test(a.transcricaoVoz)?null:'transcrição deveria ser gerada deste edital';}]);
+
+  /* 2) Hidrostático sem subcontratação (sintético) */
+  caso('Teste hidrostático sem subcontratação (sintético)',
+    { categoria:'Extintores', orgao_nome:'Prefeitura de Taubaté', cidade:'Taubaté', valor:30000,
+      modalidade_id:6, modalidade_nome:'Pregão Eletrônico',
+      objeto:'Teste hidrostático e manutenção de extintores de incêndio das unidades municipais' },
+    [{ titulo:'Edital sintético de teste',
+       texto:'A contratada deverá comprovar credenciamento para teste hidrostático de extintores, com certificado de conformidade válido. ' +
+             'É vedada a subcontratação do objeto, total ou parcial. Para habilitação: contrato social, CNPJ, SICAF, certidões fiscais e responsável técnico com CREA. ' +
+             'Texto complementar do edital sintético para leitura integral pela varredura do Mentor TM, sem qualquer relação com edital real publicado.' }],
+    'NÃO ENTRAR',
+    [function(a){return contem(a.bloqueios,'hidrostático')?null:'bloqueio deveria citar hidrostático';},
+     function(a){return a.subcontratacao==='proibida'?null:'subcontratação deveria constar proibida';}]);
+
+  /* 3) Controle viável: PGR/LTCAT sem atestado, sem INMETRO */
+  caso('Controle viável — PGR e LTCAT em Taubaté',
+    { categoria:'PGR / LTCAT', orgao_nome:'Autarquia municipal de Taubaté', cidade:'Taubaté', valor:30000,
+      modalidade_id:8, modalidade_nome:'Dispensa',
+      objeto:'Elaboração de PGR, LTCAT e laudo técnico de segurança do trabalho' },
+    [{ titulo:'Termo de referência sintético',
+       texto:'Elaboração do Programa de Gerenciamento de Riscos e do Laudo Técnico das Condições Ambientais do Trabalho, com responsável técnico engenheiro de segurança do trabalho e CREA. ' +
+             'Habilitação: contrato social registrado na Junta, CNPJ, SICAF atualizado, certidões federal, estadual, municipal, FGTS e trabalhista, declaração e proposta comercial. ' +
+             'As avaliações serão realizadas nas dependências da contratante. Texto complementar para leitura integral do documento pela varredura.' }],
+    'PODE COM CONDIÇÕES',
+    [function(a){return a.financeiro.lucro>=2500?null:'lucro do cenário deveria fechar o piso de R$ 2.500';},
+     function(a){return a.checklist.some(function(i){return i.status==='enviar'&&/CREA/.test(i.item);})?null:'checklist deveria pedir CREA ao Tales';}]);
+
+  /* 4) Brigada in loco: pode */
+  caso('Brigada in loco — Jacareí',
+    { categoria:'Brigada de incêndio', orgao_nome:'Câmara de Jacareí', cidade:'Jacareí', valor:22000,
+      modalidade_id:8, modalidade_nome:'Dispensa', objeto:'Treinamento de brigada de incêndio e plano de emergência' },
+    [{ titulo:'TR sintético', texto:'O treinamento de brigada de incêndio será realizado in loco, nas dependências da contratante, com instrutor bombeiro profissional civil. ' +
+      'Habilitação: contrato social, CNPJ, SICAF, certidões e proposta comercial assinada. Texto complementar para leitura integral do documento pela varredura do Mentor.' }],
+    'PODE COM CONDIÇÕES',
+    [function(a){return contem(a.pode,'in loco')?null:'deveria reconhecer treinamento in loco como ponto a favor';}]);
+
+  /* 5) Brigada com campo próprio: não entrar */
+  caso('Brigada com campo próprio exigido — São Paulo',
+    { categoria:'Brigada de incêndio', orgao_nome:'Órgão estadual', cidade:'São Paulo', valor:60000,
+      modalidade_id:6, modalidade_nome:'Pregão Eletrônico', objeto:'Treinamento de brigada de incêndio' },
+    [{ titulo:'TR sintético', texto:'O treinamento de brigada deverá ocorrer em campo de treinamento próprio da contratada, com pista de treinamento e estrutura para prática com fogo real. ' +
+      'Habilitação: contrato social, CNPJ, SICAF e certidões. Texto complementar para leitura integral do documento pela varredura do Mentor TM.' }],
+    'NÃO ENTRAR',
+    [function(a){return contem(a.bloqueios,'campo')?null:'bloqueio deveria citar campo de treinamento';}]);
+
+  /* 6) Atestado/CAT: empresa nova sem atestado */
+  caso('Atestado de capacidade técnica exigido — São José dos Campos',
+    { categoria:'AVCB', orgao_nome:'Prefeitura de São José dos Campos', cidade:'São José dos Campos', valor:45000,
+      modalidade_id:6, modalidade_nome:'Pregão Eletrônico', objeto:'Projeto técnico e AVCB de prédios municipais' },
+    [{ titulo:'Edital sintético', texto:'A licitante deverá apresentar atestado de capacidade técnica comprovando execução anterior de objeto compatível, acompanhado da respectiva CAT do CREA. ' +
+      'Habilitação: contrato social, CNPJ, SICAF e certidões. Texto complementar para leitura integral do documento pela varredura do Mentor TM.' }],
+    'NÃO ENTRAR',
+    [function(a){return contem(a.bloqueios,'atestado')?null:'bloqueio deveria citar atestado';}]);
+
+  /* 7) Piso de lucro */
+  caso('Valor baixo sem piso de lucro — São José dos Campos',
+    { categoria:'PGR', orgao_nome:'Fundação municipal', cidade:'São José dos Campos', valor:6000,
+      modalidade_id:8, modalidade_nome:'Dispensa', objeto:'Elaboração de PGR de segurança do trabalho' },
+    [{ titulo:'TR sintético', texto:'Elaboração de PGR por engenheiro de segurança do trabalho com CREA. Habilitação: contrato social, CNPJ, SICAF, certidões e proposta comercial. ' +
+      'Texto complementar para leitura integral do documento pela varredura do Mentor TM em teste automatizado.' }],
+    'NÃO ENTRAR',
+    [function(a){return contem(a.bloqueios,'piso')?null:'bloqueio deveria citar piso de lucro';}]);
+
+  /* 8) Geração dinâmica para 10 cards: transcrições distintas, cada uma do seu edital */
+  var cidades = ['São José dos Campos','Taubaté','Jacareí','Pindamonhangaba','Guaratinguetá','Caraguatatuba','Ubatuba','Mogi das Cruzes','Santos','Campinas'];
+  var transcricoes = [];
+  cidades.forEach(function (cidade, i) {
+    var a = M.analisarEdital(
+      { categoria:'Segurança do trabalho', orgao_nome:'Órgão de ' + cidade, cidade:cidade,
+        valor:20000 + i * 3000, modalidade_id:8, modalidade_nome:'Dispensa',
+        objeto:'Elaboração de PGR e laudo técnico de segurança do trabalho — lote ' + (i + 1) },
+      [{ titulo:'TR sintético ' + cidade, texto:'Elaboração de PGR e laudo técnico com responsável técnico e CREA, nas dependências da contratante em ' + cidade + '. ' +
+        'Habilitação: contrato social, CNPJ, SICAF, certidões e proposta comercial. Texto complementar para leitura integral pela varredura do Mentor TM.' }]);
+    transcricoes.push(a.transcricaoVoz);
+  });
+  var distintas = new Set(transcricoes).size;
+  casos.push({ nome:'Geração dinâmica para 10 cards (7 ou 10 oportunidades)',
+    analise:{ veredito: distintas === 10 ? 'PODE COM CONDIÇÕES' : 'NÃO ENTRAR', bloqueios:[], pode:['10 transcrições geradas, ' + distintas + ' distintas — nenhuma é roteiro fixo.'],
+      naoPode:[], condicoes:[], evidencias:[], checklist:[], financeiro:{lucro:0,lucroMinimo:2500,custoTotalMaximo:0}, distanciaKm:null, transcricaoVoz:transcricoes[0] },
+    erros: distintas === 10 ? [] : ['esperadas 10 transcrições distintas, obtidas ' + distintas] });
+
+  var aprovados = casos.filter(function(c){return !c.erros.length;}).length;
+  document.getElementById('resumo').innerHTML =
+    '<strong class="' + (aprovados === casos.length ? 'pass' : 'fail') + '">' + aprovados + '/' + casos.length + ' testes aprovados</strong>';
+  document.getElementById('casos').innerHTML = casos.map(function (c) {
+    var a = c.analise;
+    function lista(titulo, itens){return itens&&itens.length?'<strong>'+esc(titulo)+'</strong><ul>'+itens.map(function(i){return '<li>'+esc(i)+'</li>';}).join('')+'</ul>':'';}
+    return '<section class="caso"><div class="' + (c.erros.length ? 'fail' : 'pass') + '">' + (c.erros.length ? 'FAIL' : 'PASS') + ' — ' + esc(c.nome) + '</div>' +
+      '<div class="veredito">Veredito: ' + esc(a.veredito) + '</div>' +
+      (c.erros.length ? lista('Erros', c.erros) : '') +
+      lista('Por que não entrar', a.bloqueios) + lista('Pode', a.pode) + lista('Não pode', a.naoPode) + lista('Condições', a.condicoes) +
+      (a.evidencias.length ? '<strong>Evidências</strong><ul>' + a.evidencias.map(function(e){return '<li>'+esc(e.rotulo)+' ('+esc(e.documento)+'): “'+esc(e.trecho.slice(0,300))+'”</li>';}).join('') + '</ul>' : '') +
+      (a.checklist.length ? '<strong>Checklist deste edital</strong><ul>' + a.checklist.map(function(i){return '<li>['+esc(i.status)+'] '+esc(i.item)+'</li>';}).join('') + '</ul>' : '') +
+      '<details><summary>Transcrição da voz gerada deste edital</summary><p>' + esc(a.transcricaoVoz) + '</p></details></section>';
+  }).join('');
+})();
+</script>
+</body>
+</html>
