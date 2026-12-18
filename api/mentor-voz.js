@@ -9,26 +9,28 @@ function escXml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
-function secMsGec(token) {
-  let ticks = BigInt(Math.floor(Date.now() / 1000) + 11644473600) * 10000000n;
+function secMsGec(token, offsetSeg) {
+  let ticks = BigInt(Math.floor(Date.now() / 1000) + (offsetSeg || 0) + 11644473600) * 10000000n;
   ticks -= ticks % 3000000000n;
   return crypto.createHash('sha256').update(String(ticks) + token).digest('hex').toUpperCase();
 }
-function edgeTts(texto) {
+function edgeTts(texto, offsetSeg, tentativa) {
   return new Promise((resolve, reject) => {
     const token = '6A5AA1D4EAFF4E9FB37E23D68491D6F4';
     const connId = crypto.randomUUID().replace(/-/g, '');
     const url = 'wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1' +
       '?TrustedClientToken=' + token +
-      '&Sec-MS-GEC=' + secMsGec(token) +
+      '&Sec-MS-GEC=' + secMsGec(token, offsetSeg) +
       '&Sec-MS-GEC-Version=1-143.0.3650.75' +
       '&ConnectionId=' + connId;
     const ws = new WebSocket(url, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.3650.75 Safari/537.36 Edg/143.0.3650.75',
         'Origin': 'chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold',
-        'Accept-Encoding': 'gzip, deflate, br',
-        'Accept-Language': 'pt-BR,pt;q=0.9'
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Pragma': 'no-cache',
+        'Cache-Control': 'no-cache'
       }
     });
     const partes = [];
@@ -40,6 +42,15 @@ function edgeTts(texto) {
       const buf = Buffer.concat(partes);
       if (buf.length > 1000) resolve(buf); else reject(new Error('edge_tts_vazio'));
     };
+    ws.on('unexpected-response', (req, res) => {
+      const dataServidor = res.headers && res.headers.date ? Date.parse(res.headers.date) : NaN;
+      try { ws.close(); } catch (e) {}
+      if (!pronto && !tentativa && isFinite(dataServidor)) {
+        pronto = true; clearTimeout(timer);
+        const skew = Math.round(dataServidor / 1000 - Date.now() / 1000);
+        edgeTts(texto, skew, 1).then(resolve, reject);
+      }
+    });
     ws.on('error', (e) => { if (!pronto) { pronto = true; clearTimeout(timer); reject(e); } });
     ws.on('open', () => {
       const ts = new Date().toISOString();
@@ -89,7 +100,7 @@ export default async function handler(req, res) {
       });
       if (r.ok) { buf = Buffer.from(await r.arrayBuffer()); provedor = 'openai'; }
     }
-    if (!buf) buf = await edgeTts(texto);
+    if (!buf) buf = await edgeTts(texto, 0, 0);
     res.setHeader('Content-Type', 'audio/mpeg');
     res.setHeader('X-TM-Voz', provedor + ' pt-BR-AntonioNeural');
     res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=604800');
