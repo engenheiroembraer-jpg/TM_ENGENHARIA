@@ -348,6 +348,7 @@ function cardHtml(item){
       ? '<button class="btn btn-mentor" type="button" data-acao="mentor" data-id="'+escaparHtml(item.id)+'">⏳ Varredura em andamento — tocar para acompanhar</button>'
       : '<button class="btn btn-mentor" type="button" data-acao="mentor" data-id="'+escaparHtml(item.id)+'">🎓 Mentor: posso entrar nesse edital?</button>')
     +'<button class="btn btn-encaixe" type="button" data-acao="avaliar" data-id="'+escaparHtml(item.id)+'">🎯 Avaliar encaixe</button>'
+    +'<button class="btn btn-outline" type="button" data-acao="excluir" data-id="'+escaparHtml(item.id)+'">🗑️ Excluir este edital</button>'
     +'</div></article>';
 }
 function render(){
@@ -585,7 +586,7 @@ function renderDisputando(){
   listaEl.querySelectorAll("[data-disputa-reativar]").forEach((b)=>b.addEventListener("click",()=>acaoSimples("reativar",b.dataset.disputaReativar,"")));
   listaEl.querySelectorAll("[data-disputa-excluir]").forEach((b)=>b.addEventListener("click",async()=>{
     const d=disputaDe(b.dataset.disputaExcluir);
-    if(!confirm("Excluir pela matriz? Este edital some dos cards em todos os aparelhos. Dá pra restaurar depois na área Disputando."))return;
+    if(!confirm("Excluir pela matriz? Este edital some dos cards em todos os aparelhos. Para voltar, é só pedir ao Muse na conversa."))return;
     try{await enviarAcaoDisputa({acao:"excluir",id:b.dataset.disputaExcluir,orgao:d?d.orgao:"",cidade:d?d.cidade:""},"matriz");}
     catch(e){alert(e.message||"Não consegui excluir agora.");}
   }));
@@ -855,6 +856,11 @@ function abrirDisputaAmarrada(d){
   if(!btn) return;
   const item=licitacoesData.find((i)=>i.id===btn.dataset.id);
   if(!item){alert("Edital não encontrado na lista atual.");return;}
+  if(btn.dataset.acao==="excluir"){
+    if(!confirm("Excluir este edital pela matriz? Ele some dos cards em todos os aparelhos — seu, do seu pai e do notebook. Para voltar, é só pedir ao Muse na conversa."))return;
+    enviarAcaoDisputa({acao:"excluir",id:String(item.id),orgao:item.orgao||"",cidade:item.cidade||""},"matriz").catch((e)=>alert(e.message||"Não consegui excluir agora."));
+    return;
+  }
   if(btn.dataset.acao==="disputar") abrirDisputa(item);
   else if(btn.dataset.acao==="mentor") abrirMentor(item);
   else if(btn.dataset.acao==="documentos") abrirDocumentos(item);
