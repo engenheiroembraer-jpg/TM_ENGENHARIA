@@ -121,6 +121,14 @@ button{font:inherit;cursor:pointer}
 .mentor-box b{color:#115e59}
 .mentor-docs{margin:0 0 12px;font-size:.88rem;line-height:1.6}
 .mentor-docs a{color:var(--blue);font-weight:700}
+.mentor-progress{margin:4px 0 6px}
+.mentor-progress-bar{height:12px;border-radius:999px;background:#ccfbf1;overflow:hidden;border:1px solid #99f6e4}
+.mentor-progress-bar i{display:block;height:100%;width:40%;border-radius:999px;background:#0f766e;animation:mentor-carregar 1.6s ease-in-out infinite}
+@keyframes mentor-carregar{0%{margin-left:0}50%{margin-left:60%}100%{margin-left:0}}
+.mentor-passos{margin:10px 0 0;padding-left:20px;font-size:.9rem;line-height:1.7}
+.mentor-passos li{list-style:none;margin-left:-20px}
+.mentor-passos .feito{color:#166534}
+.mentor-passos .agora{font-weight:800;color:#115e59}
 .campo-valor{display:block;margin:12px 0 4px;font-size:.85rem;font-weight:750;color:var(--navy)}
 .campo-valor input{display:block;width:100%;min-height:50px;margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;font-weight:750;color:var(--ink)}
 .passos{margin:0 0 12px;padding-left:20px;font-size:.9rem;line-height:1.55}
@@ -331,7 +339,9 @@ function cardHtml(item){
         ? '<button class="btn btn-disputar-cancelada" type="button" data-acao="disputar" data-id="'+escaparHtml(item.id)+'">↩️ Disputa cancelada — ver ou reativar</button>'
         : '<button class="btn btn-disputar-marcado" type="button" data-acao="disputar" data-id="'+escaparHtml(item.id)+'">✅ Disputa marcada — ver e amarrar</button>')
       : '<button class="btn btn-disputar" type="button" data-acao="disputar" data-id="'+escaparHtml(item.id)+'">🚀 Vou disputar este edital</button>')
-    +'<button class="btn btn-mentor" type="button" data-acao="mentor" data-id="'+escaparHtml(item.id)+'">🎓 Mentor: posso entrar nesse edital?</button>'
+    +(analiseDe(item.id)&&analiseDe(item.id).status==="solicitada"
+      ? '<button class="btn btn-mentor" type="button" data-acao="mentor" data-id="'+escaparHtml(item.id)+'">⏳ Varredura em andamento — tocar para acompanhar</button>'
+      : '<button class="btn btn-mentor" type="button" data-acao="mentor" data-id="'+escaparHtml(item.id)+'">🎓 Mentor: posso entrar nesse edital?</button>')
     +'<button class="btn btn-encaixe" type="button" data-acao="avaliar" data-id="'+escaparHtml(item.id)+'">🎯 Avaliar encaixe</button>'
     +'</div></article>';
 }
@@ -647,7 +657,19 @@ async function abrirMentor(item){
       return true;
     }
     if(a&&a.status==="solicitada"){
-      caixa.innerHTML='<div class="mentor-box">⏳ <b>Varredura em andamento.</b> O Muse está lendo edital, TR e anexos. O áudio aparece aqui neste card quando ficar pronto; você não precisa ir pra conversa.</div>';
+      const inicio=a.solicitadaEm?new Date(a.solicitadaEm).getTime():Date.now();
+      const minutos=Math.max(0,Math.floor((Date.now()-inicio)/60000));
+      const etapa=minutos<2?1:minutos<8?2:3;
+      const passo=(n,txt)=>etapa>n?'<li class="feito">✅ '+txt+'</li>':etapa===n?'<li class="agora">⏳ '+txt+' — em andamento</li>':'<li>○ '+txt+'</li>';
+      caixa.innerHTML='<div class="mentor-box"><b>⏳ Varredura em andamento — não feche, já está carregando.</b>'
+        +'<div class="mentor-progress"><div class="mentor-progress-bar" role="progressbar" aria-label="Varredura do edital em andamento"><i></i></div></div>'
+        +'<p style="margin:8px 0 0">O Muse está extraindo os documentos do PNCP para depois te explicar em áudio. Tempo decorrido: <b id="mentor-tempo">'+minutos+' min</b>. Pode levar até 30 minutos, porque a varredura roda a cada 30 minutos — o áudio aparece aqui mesmo, neste card, quando ficar pronto. Você não precisa ir pra conversa nem pedir de novo.</p>'
+        +'<ul class="mentor-passos">'
+        +passo(1,'Pedido registrado')
+        +passo(2,'Baixando edital, TR e anexos do PNCP')
+        +passo(3,'Lendo os documentos e gerando o áudio humanizado')
+        +'<li>○ ✅ Análise pronta — resumo e áudio aqui no card</li>'
+        +'</ul></div>';
     }
     return false;
   };
@@ -839,6 +861,5 @@ setInterval(()=>sincronizarDisputas(false),30000);
 sincronizarDisputas(false);
 carregar();
 </script>
-<script src="/mentor-voz.js?v=20261218-11-antonio-v3" defer></script><script src="/mentor-varredura.js?v=20261218-11-antonio-v3" defer></script>
-<script src="/excluir-card.js?v=20261218c" defer></script></body>
+</body>
 </html>
