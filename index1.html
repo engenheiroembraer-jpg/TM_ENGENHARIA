@@ -281,14 +281,19 @@ async function carregar(){
 function preencherCidades(){
   const sel = $("filtro-cidade");
   const atual = sel.value;
-  const cidades = [...new Set(licitacoesData.map((i)=>i.cidade))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+  const cidades = [...new Set(itensAtivos().map((i)=>i.cidade))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
   sel.innerHTML = '<option value="">Todas as cidades</option>'+cidades.map((c)=>'<option value="'+escaparHtml(c)+'">'+escaparHtml(c)+'</option>').join("");
   sel.value = cidades.includes(atual) ? atual : "";
 }
+function itensAtivos(){
+  const ex=new Set(excluidosCache.map((x)=>String(x.id)));
+  return licitacoesData.filter((i)=>!ex.has(String(i.id)));
+}
 function atualizarStats(){
-  $("stat-count").textContent = licitacoesData.length;
-  $("stat-total").textContent = formatarMoeda(licitacoesData.reduce((s,i)=>s+i.valor,0));
-  const futuros = licitacoesData.map((i)=>({i,d:parsePrazo(i.prazo)})).filter((x)=>x.d && x.d>=new Date()).sort((a,b)=>a.d-b.d);
+  const ativos=itensAtivos();
+  $("stat-count").textContent = ativos.length;
+  $("stat-total").textContent = formatarMoeda(ativos.reduce((s,i)=>s+i.valor,0));
+  const futuros = ativos.map((i)=>({i,d:parsePrazo(i.prazo)})).filter((x)=>x.d && x.d>=new Date()).sort((a,b)=>a.d-b.d);
   if(futuros.length){
     $("stat-prazo").textContent = futuros[0].d.toLocaleDateString("pt-BR");
     $("stat-prazo-cidade").textContent = futuros[0].i.cidade+" · "+statusPrazo(futuros[0].i.prazo).relativo;
@@ -348,9 +353,9 @@ function cardHtml(item){
 function render(){
   renderDisputando();
   const lista = filtradas();
-  $("resultado").textContent = lista.length===licitacoesData.length
+  $("resultado").textContent = lista.length===itensAtivos().length
     ? lista.length+(lista.length===1?" licitação ativa":" licitações ativas")
-    : "Mostrando "+lista.length+" de "+licitacoesData.length+" licitações";
+    : "Mostrando "+lista.length+" de "+itensAtivos().length+" licitações";
   $("lista").innerHTML = lista.length ? lista.map(cardHtml).join("")
     : '<div class="estado" style="grid-column:1/-1"><h2>Nenhuma licitação encontrada</h2><p>Ajuste a busca ou o filtro de cidade.</p></div>';
 }
@@ -526,7 +531,7 @@ function renderDisputando(){
   const caixa=$("disputando"),listaEl=$("disputando-lista"),exclEl=$("excluidos");
   if(!caixa||!listaEl)return;
   const lista=lerDisputas();
-  caixa.hidden=!lista.length&&!excluidosCache.length;
+  caixa.hidden=!lista.length;
   listaEl.innerHTML=lista.map((d)=>{
     const cancelada=d.status==="cancelada";
     return '<div class="disputa-item'+(cancelada?" disputa-cancelada":"")+'">'
@@ -543,8 +548,10 @@ function renderDisputando(){
     +'<button class="btn btn-outline" type="button" data-disputa-excluir="'+escaparHtml(d.id)+'">Excluir (matriz)</button></div></div>';
   }).join("");
   if(exclEl){
-    exclEl.hidden=!excluidosCache.length;
-    exclEl.innerHTML=excluidosCache.length?'<p>🗑️ Excluídos pela matriz (não aparecem nos cards de nenhum aparelho):</p>'+excluidosCache.map((x)=>'<div class="disputa-acoes"><span style="align-self:center;font-size:.85rem">'+escaparHtml(x.orgao||x.id)+' · '+escaparHtml(x.cidade||"")+'</span><button class="btn btn-outline" type="button" data-disputa-restaurar="'+escaparHtml(x.id)+'">Restaurar (matriz)</button></div>').join(""):"";
+    // Excluído é excluído 100%: não aparece em nenhum aparelho, nem
+    // na lista de excluídos. Para restaurar, pedir ao Muse na conversa.
+    exclEl.hidden=true;
+    exclEl.innerHTML="";
   }
   listaEl.querySelectorAll("[data-disputa-ver]").forEach((b)=>b.addEventListener("click",()=>{
     const item=licitacoesData.find((i)=>String(i.id)===String(b.dataset.disputaVer));
