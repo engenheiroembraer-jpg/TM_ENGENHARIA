@@ -626,6 +626,23 @@ function atencoesMentor(item){
   lista.push("Preço: entrar perto do valor máximo só faz sentido se os custos reais (deslocamento, clínica, exames, ART, horas técnicas) couberem com margem.");
   return lista;
 }
+function tocarSomMentor(){
+  try{
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(!Ctx)return;
+    const ctx=new Ctx();
+    if(ctx.resume)ctx.resume();
+    [880,1318.5].forEach((freq,i)=>{
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.type="sine";o.frequency.value=freq;
+      g.gain.setValueAtTime(0.0001,ctx.currentTime+i*0.22);
+      g.gain.exponentialRampToValueAtTime(0.25,ctx.currentTime+i*0.22+0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+i*0.22+0.35);
+      o.connect(g);g.connect(ctx.destination);
+      o.start(ctx.currentTime+i*0.22);o.stop(ctx.currentTime+i*0.22+0.4);
+    });
+  }catch(e){}
+}
 async function abrirMentor(item){
   const analise=analiseDe(item.id);
   const avaliacao=avaliarEncaixe(item,documentosCache[item.id]||[],Array.isArray(documentosCache[item.id]));
@@ -647,7 +664,7 @@ async function abrirMentor(item){
     const caixa=$("mentor-audio-box");if(!caixa)return false;
     const a=analiseDe(item.id);
     if(a&&a.status==="pronta"){
-      caixa.innerHTML='<div class="mentor-box"><b>✅ Análise completa do Muse</b>'
+      caixa.innerHTML='<div class="mentor-box"><b>✅ Análise completa do Muse</b> <span style="font-weight:400">🔔</span>'
         +(a.audio?'<div style="margin:10px 0"><button class="btn btn-mentor" id="mentor-ouvir" type="button" style="grid-column:auto">▶ Ouvir análise em áudio aqui no app</button><audio id="mentor-audio" controls style="width:100%;margin-top:10px" hidden></audio></div>':"")
         +(a.resumo?escaparHtml(a.resumo).replace(/\n/g,"<br>"):"")+'</div>';
       const btnOuvir=$("mentor-ouvir");
@@ -683,13 +700,17 @@ async function abrirMentor(item){
     }
     return false;
   };
+  const mentorJaEstavaPronto=!!(analise&&analise.status==="pronta");
   renderAudioMentor();
   let tentativasMentor=0;
   const relogioMentor=setInterval(async()=>{
     tentativasMentor++;
     if(!$("mentor-audio-box")||tentativasMentor>90){clearInterval(relogioMentor);return;}
     await sincronizarDisputas(false);
-    if(renderAudioMentor())clearInterval(relogioMentor);
+    if(renderAudioMentor()){
+      clearInterval(relogioMentor);
+      if(!mentorJaEstavaPronto)tocarSomMentor();
+    }
   },20000);
   $("mentor-disputar").addEventListener("click",()=>abrirDisputa(item));
   const btnPedir=$("mentor-pedir");
