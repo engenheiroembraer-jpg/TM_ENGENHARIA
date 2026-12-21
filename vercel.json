@@ -1,5 +1,34 @@
 {
-  "headers": [{"source": "/index1.html", "headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}]}, {"source": "/mentor-voz.js", "headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}]}, {"source": "/mentor-varredura.js", "headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}]}], "rewrites": [
+  "headers": [
+    {
+      "source": "/index1.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/mentor-voz.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/mentor-varredura.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
     {
       "source": "/",
       "has": [
@@ -23,6 +52,18 @@
     {
       "source": "/",
       "destination": "/index1.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/cursos",
+      "destination": "https://muse.ai/s/landing-page-cursos-tm-ff74xk9qxjxv81/SIubyL6Znnvw7lTQDc1FpQgLZxoHiuebd7OffAmP9g0",
+      "permanent": false
+    },
+    {
+      "source": "/cursos/",
+      "destination": "https://muse.ai/s/landing-page-cursos-tm-ff74xk9qxjxv81/SIubyL6Znnvw7lTQDc1FpQgLZxoHiuebd7OffAmP9g0",
+      "permanent": false
     }
   ]
 }
