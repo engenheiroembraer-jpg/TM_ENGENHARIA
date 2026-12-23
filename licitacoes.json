@@ -1,35 +1,5 @@
 [
     {
-        "id": "59330936000123_2026_36",
-        "categoria": "2. NR-18, Plataforma Elevatória (PEMT/PTA) & Treinamentos Técnicos",
-        "orgao": "SISTEMA DE AGUA, ESGOTO E SANEAMENTO AMBIENTAL - SAESA",
-        "valor": 8883.33,
-        "objeto": "contratação de empresa especializada para vistoria técnica, treinamento de brigada de incêndio, manutenção/recarga de extintores e execução dos procedimentos técnicos e administrativos necessários à regularização e obtenção/emissão do Auto de Vistoria do Corpo de Bombeiros (AVCB) do Centro de Triagem do SAESA/SCS.",
-        "cidade": "SAO CAETANO DO SUL",
-        "link_edital": "https://pncp.gov.br/app/editais/59330936000123/2026/36",
-        "data_fim": "2026-12-23T08:59:59-03:00",
-        "data_captura": "2026-12-18T11:48:04.102309-03:00",
-        "numero": "36",
-        "titulo": "contratação de empresa especializada para vistoria técnica, treinamento de brigada de incêndio, manutenção/recarga de extintores e execução dos procedimentos técnicos e administrativos necessários à regularização e obten",
-        "valor_estimado": 8883.33,
-        "data_sessao": "2026-12-23T08:59:59-03:00",
-        "orgao_nome": "SISTEMA DE AGUA, ESGOTO E SANEAMENTO AMBIENTAL - SAESA",
-        "uf": "SP",
-        "municipio": "SAO CAETANO DO SUL",
-        "link_pncp": "https://pncp.gov.br/app/editais/59330936000123/2026/36",
-        "classificacao": "REVISAR_TR",
-        "status": "ABERTA",
-        "pontuacao": 70,
-        "motivo": "✅ SEM ATESTADO (documentos lidos) — 🛑 REVISAR_TR (CAT/INMETRO/hidrostático?) — ler TR antes de entrar | Riscos TR: Extintor/recarga/hidrante/mangueira junto a AVCB/CLCB/brigada/PPCI - revisar TR",
-        "riscos_tr": [
-            "Extintor/recarga/hidrante/mangueira junto a AVCB/CLCB/brigada/PPCI - revisar TR"
-        ],
-        "verificacao_tm": "sem_atestado",
-        "verificacao_motivos": [],
-        "modalidade_id": "8",
-        "modalidade_nome": "Dispensa"
-    },
-    {
         "id": "46374500000194_2026_10329",
         "categoria": "1. Laudos, Programas & Gestão SST",
         "orgao": "SECRETARIA DE ESTADO DA SAUDE",
