@@ -13,7 +13,7 @@
 :root{--navy:#0a1f3c;--navy2:#12315e;--orange:#f97316;--orange2:#ea580c;--bg:#eef2f7;--card:#fff;--ink:#16233a;--muted:#64748b;--line:#e2e8f0;--green:#15803d;--greenbg:#dcfce7;--amber:#b45309;--amberbg:#fef3c7;--red:#b91c1c;--redbg:#fee2e2;--graybg:#e2e8f0;--radius:18px;--shadow:0 10px 30px rgba(10,31,60,.10)}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
-body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;padding-bottom:env(safe-area-inset-bottom)}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 a{color:inherit}
 button{font:inherit;cursor:pointer}
 :focus-visible{outline:3px solid rgba(249,115,22,.55);outline-offset:2px}
@@ -138,6 +138,11 @@ button{font:inherit;cursor:pointer}
 @media(min-width:860px){.grid{grid-template-columns:repeat(2,1fr)}}
 @media(min-width:1120px){.grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:420px){.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:1/-1}.meta{grid-template-columns:1fr}.acoes{grid-template-columns:1fr 1fr}.btn{font-size:.82rem}}
+.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;background:var(--navy);border-top:3px solid var(--orange);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -8px 24px rgba(10,31,60,.25)}
+.bottomnav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;color:#cbd5e1;font-size:.68rem;font-weight:700;padding:9px 2px 8px;min-height:56px}
+.bottomnav button .ico{font-size:1.25rem;line-height:1}
+.bottomnav button.ativo{color:var(--orange)}
+.bottomnav button:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -187,6 +192,14 @@ button{font:inherit;cursor:pointer}
 </main>
 
 <footer class="footer">TM Engenharia · Dados dos editais conforme <strong>licitacoes.json</strong> e PNCP. Confira sempre o edital oficial antes de participar.</footer>
+
+<nav class="bottomnav" aria-label="Navegação principal">
+  <button type="button" data-nav="inicio" class="ativo"><span class="ico">🏠</span>Início</button>
+  <button type="button" data-nav="radar"><span class="ico">📡</span>Radar</button>
+  <button type="button" data-nav="salvos"><span class="ico">🚀</span>Salvos</button>
+  <button type="button" data-nav="alertas"><span class="ico">🔔</span>Alertas</button>
+  <button type="button" data-nav="perfil"><span class="ico">👤</span>Perfil</button>
+</nav>
 
 <div id="modal-root"></div>
 
@@ -895,6 +908,54 @@ $("sync-entrar").addEventListener("click",()=>sincronizarDisputas(true));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sincronizarDisputas(false);});
 setInterval(()=>sincronizarDisputas(false),30000);
 sincronizarDisputas(false);
+/* Barra de navegação do rodapé — igual à da LicitaSegura */
+const NAV_BTN={};
+document.querySelectorAll(".bottomnav [data-nav]").forEach((b)=>{NAV_BTN[b.dataset.nav]=b;});
+function navAtivo(nome){Object.entries(NAV_BTN).forEach(([k,b])=>b.classList.toggle("ativo",k===nome));}
+function irPara(el){if(!el)return;el.scrollIntoView({behavior:"smooth",block:"start"});}
+function disputaMaisProxima(){
+  const lista=lerDisputas();if(!lista.length)return null;
+  const agora=Date.now();
+  const comPrazo=lista.map((d)=>{const p=parsePrazo(d.prazoCadastro);const s=parsePrazo(d.dataSessao);return{d,quando:Math.min(p?p.getTime():Infinity,s?s.getTime():Infinity)};}).filter((x)=>isFinite(x.quando));
+  if(!comPrazo.length)return lista[0];
+  comPrazo.sort((a,b)=>a.quando-b.quando);
+  const futuras=comPrazo.filter((x)=>x.quando>=agora);
+  return (futuras[0]||comPrazo[comPrazo.length-1]).d;
+}
+function acaoNav(nome){
+  navAtivo(nome);
+  if(nome==="inicio"){window.scrollTo({top:0,behavior:"smooth"});return;}
+  if(nome==="radar"){irPara(document.querySelector(".toolbar"));return;}
+  if(nome==="salvos"){
+    if(!lerDisputas().length){alert("Nenhum edital salvo em Disputando ainda.\n\nToque em \"🚀 Vou disputar este edital\" num card para salvar aqui.");return;}
+    irPara($("disputando"));return;
+  }
+  if(nome==="alertas"){
+    const d=disputaMaisProxima();
+    if(!d){alert("Nenhum alerta ativo.\n\nOs alarmes de prazo vivem nas disputas: aceite disputar um edital e amarre o prazo de cadastro e a sessão no calendário.");return;}
+    const itens=document.querySelectorAll("#disputando-lista .disputa-item");
+    const lista=lerDisputas();
+    const idx=lista.findIndex((x)=>String(x.id)===String(d.id));
+    irPara(itens[idx]||$("disputando"));return;
+  }
+  if(nome==="perfil"){irPara(document.querySelector(".sync-bar"));sincronizarDisputas(true);return;}
+}
+document.querySelectorAll(".bottomnav [data-nav]").forEach((b)=>b.addEventListener("click",()=>acaoNav(b.dataset.nav)));
+let navScrollTick=false;
+window.addEventListener("scroll",()=>{
+  if(navScrollTick)return;navScrollTick=true;
+  requestAnimationFrame(()=>{
+    navScrollTick=false;
+    const meio=window.innerHeight/2;
+    const tb=document.querySelector(".toolbar");
+    const topoLista=tb?tb.getBoundingClientRect().top:Infinity;
+    const disp=$("disputando");
+    const topoDisp=(disp&&!disp.hidden)?disp.getBoundingClientRect().top:Infinity;
+    if(window.scrollY<120)navAtivo("inicio");
+    else if(topoDisp<=meio)navAtivo("salvos");
+    else if(topoLista<=meio)navAtivo("radar");
+  });
+},{passive:true});
 carregar();
 </script>
 </body>
